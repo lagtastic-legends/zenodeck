@@ -588,6 +588,20 @@ export function SaveResultModal() {
 
                   <button
                     type="button"
+                    onClick={() => handleHandoff("image-compressor")}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-emerald-500/40 hover:bg-emerald-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group"
+                  >
+                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20">
+                      <FileImage className="size-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[11px] font-bold truncate">Lossless Compress</p>
+                      <p className="font-mono text-[9px] text-muted-foreground truncate">PSNR ∞ · Keep EXIF/ICC</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => handleHandoff("image-to-pdf")}
                     className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-amber-500/40 hover:bg-amber-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group"
                   >

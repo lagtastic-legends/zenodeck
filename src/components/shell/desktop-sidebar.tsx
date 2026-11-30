@@ -192,7 +192,7 @@ export function DesktopSidebar() {
                 view.includes("tempo") ||
                 view.includes("vocal") ||
                 view.includes("spatial"))) ||
-            (item.id === "image-to-pdf" && (view.includes("pdf") || view.includes("ascii") || view.includes("qr")));
+            (item.id === "image-to-pdf" && (view.includes("pdf") || view.includes("ascii") || view.includes("qr") || view === "image-compressor" || view === "palette-extractor" || view === "watermark-remover"));
 
           return (
             <div

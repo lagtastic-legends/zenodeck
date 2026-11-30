@@ -61,6 +61,7 @@ const TextToPdf = lazy(() => import("@/components/tools/text-to-pdf").then((m) =
 const LockPdf = lazy(() => import("@/components/tools/lock-pdf").then((m) => ({ default: m.LockPdf })));
 const ScanToPdf = lazy(() => import("@/components/tools/scan-to-pdf").then((m) => ({ default: m.ScanToPdf })));
 const PaletteExtractor = lazy(() => import("@/components/tools/palette-extractor").then((m) => ({ default: m.PaletteExtractor })));
+const ImageCompressor = lazy(() => import("@/components/tools/image-compressor").then((m) => ({ default: m.ImageCompressor })));
 const AsciiGenerator = lazy(() => import("@/components/tools/ascii-generator").then((m) => ({ default: m.AsciiGenerator })));
 const WatermarkRemover = lazy(() => import("@/components/tools/watermark-remover").then((m) => ({ default: m.WatermarkRemover })));
 const VaultView = lazy(() => import("@/components/vault/vault-view").then((m) => ({ default: m.VaultView })));
@@ -137,6 +138,7 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   "lock-pdf": LockPdf,
   "scan-to-pdf": ScanToPdf,
   "palette-extractor": PaletteExtractor,
+  "image-compressor": ImageCompressor,
   "ascii-generator": AsciiGenerator,
   "watermark-remover": WatermarkRemover,
   vault: VaultView,

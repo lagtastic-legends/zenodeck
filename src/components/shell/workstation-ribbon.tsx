@@ -46,6 +46,7 @@ const VIEW_TITLES: Record<string, { label: string; tag: string }> = {
   "stereo-panner": { label: "STEREO PANNER", tag: "P3 SOUND" },
   "volume-changer": { label: "VOLUME CHANGER", tag: "P3 SOUND" },
   "image-to-pdf": { label: "PDF & DOC SUITE", tag: "P4 DOC" },
+  "image-compressor": { label: "IMAGE COMPRESSOR", tag: "P4 IMAGING" },
   "text-to-pdf": { label: "TEXT TO PDF", tag: "P4 DOC" },
   "lock-pdf": { label: "LOCK PDF", tag: "P4 DOC" },
   vault: { label: "LOCAL VAULT IDB", tag: "P5 STORAGE" },

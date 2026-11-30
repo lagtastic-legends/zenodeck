@@ -400,6 +400,17 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     requiresEngine: false,
   },
   {
+    id: "image-compressor",
+    name: "Lossless Image Compressor",
+    description: "Compress PNG, JPEG & WebP with zero pixel quality loss and full EXIF/ICC metadata preservation.",
+    category: "imaging",
+    icon: Shrink,
+    phase: 4,
+    status: "online",
+    accent: "emerald",
+    requiresEngine: false,
+  },
+  {
     id: "watermark-remover",
     name: "AI Watermark Eraser",
     description: "Automatically detect & erase AI logos, DALL-E bars, and watermarks.",

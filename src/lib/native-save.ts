@@ -141,7 +141,22 @@ export const nativeSave = async (blob: Blob, filename: string) => {
     if (Capacitor.getPlatform() === "android") {
       try {
         const rawPath = savedFileUri ? savedFileUri.replace(/^file:\/\//, "") : targetPath.replace(/^file:\/\//, "");
-        const mimeType = blob.type || (filename.endsWith(".mp4") ? "video/mp4" : filename.endsWith(".webm") ? "video/webm" : "application/octet-stream");
+        const lower = filename.toLowerCase();
+        const mimeType =
+          blob.type ||
+          (lower.endsWith(".mp4")
+            ? "video/mp4"
+            : lower.endsWith(".webm")
+              ? "video/webm"
+              : lower.endsWith(".png")
+                ? "image/png"
+                : lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                  ? "image/jpeg"
+                  : lower.endsWith(".webp")
+                    ? "image/webp"
+                    : lower.endsWith(".gif")
+                      ? "image/gif"
+                      : "application/octet-stream");
         await ZenoMedia3.scanMediaFile({
           filePath: rawPath,
           mimeType,
