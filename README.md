@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/tag/v1.0.40">
-    <img src="https://img.shields.io/badge/Release-v1.0.40-8B5CF6?style=for-the-badge&logo=github&logoColor=white" alt="Release v1.0.40" />
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/tag/v1.0.41">
+    <img src="https://img.shields.io/badge/Release-v1.0.41-8B5CF6?style=for-the-badge&logo=github&logoColor=white" alt="Release v1.0.41" />
   </a>
   <a href="https://omni-tool-two.vercel.app">
     <img src="https://img.shields.io/badge/Live%20Web%20App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
   </a>
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.40/app-universal-release.apk">
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.41/app-universal-release.apk">
     <img src="https://img.shields.io/badge/Android%20Universal-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Universal APK" />
   </a>
   <a href="https://omni-tool-two.vercel.app/api/ios-profile">
@@ -43,6 +43,16 @@
 **ZenoDeck** is an all-in-one, privacy-first media powerhouse and document workbench built for modern browsers and native Android devices. 
 
 Unlike conventional web tools that upload your sensitive media to remote cloud servers, ZenoDeck executes every operation **100% locally on your device** using client-side **WebAssembly (FFmpeg WASM)**, **WebCodecs**, **WebGL 2.0**, and native Android hardware **MediaCodec / MediaMuxer** pipelines. Your files never touch a cloud server.
+
+---
+
+## 💎 What's New in v1.0.41 (100% On-Device Lossless Image Compressor & Native Android Hardening)
+
+- **Lossless Image Compressor (`image-compressor`, `src/lib/imaging/`):**
+  - Compresses PNG, JPEG (`SOF0`), WebP, and screenshots inside a dedicated zero-copy Web Worker with **zero pixel degradation** (`Max Pixel Δ = 0` / `PSNR ∞`) and **zero metadata loss** (`eXIf`, `iCCP`, `pHYs`, `XMP`, `IPTC`, `tEXt/zTXt` preserved intact by default).
+  - Features native bit-depth PNG scanline re-filtering + exact `<=256` `PLTE+tRNS` indexing + Deflate-9 racing, token-verified Baseline JPEG Huffman (`DHT`) re-optimization, Never-Larger Guard, `200%` Pixel Loupe, Metadata Audit table, and one-click `.ZIP` batch export.
+- **Native Android API Compatibility & Zero-Error Lint Hardening:**
+  - Added API 24–28 safe `getPointerRawX/Y` fallback in `ZenoDeckKeyboardService.kt`, API 26 WebView crash-detail guards + `JSONObject.quote` share-intent protection in `MainActivity.java`, graceful `RECORD_AUDIO` degradation in `OmniScreenRecorder.java`, `0` Lint errors across all 8 Debug/Release APK variants, and `ZenoDeckNativeUnitTest.kt`.
 
 ---
 

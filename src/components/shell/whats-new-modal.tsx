@@ -68,7 +68,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -170,12 +170,12 @@ export function WhatsNewModal() {
         />
 
         <FeatureCard
-          icon={<CheckCircle2 className="size-4.5 text-violet-400" />}
-          title="UI Contrast &amp; Toggle Pill Overhaul"
-          badge="v1.0.39 ✨"
-          description="Global dark-surface readability shields, crisp Champagne (#F7E7CE) viewport prompts, horizontal 44x24px toggle pills on APK, and clean 2-line tool subtitles."
-          accentClass="bg-violet-500/15 text-violet-400 border border-violet-500/30"
-          badgeClass="bg-violet-500/15 text-violet-300 border border-violet-500/30"
+          icon={<ImageIcon className="size-4.5 text-emerald-400" />}
+          title="Lossless Image Compressor"
+          badge="v1.0.41 ✨"
+          description="100% on-device PNG, Baseline JPEG &amp; WebP lossless compression (PSNR ∞, Max Δ = 0) with full EXIF, ICC profile, XMP &amp; DPI metadata preservation."
+          accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+          badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
         />
 
         <FeatureCard

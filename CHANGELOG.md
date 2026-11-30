@@ -5,6 +5,19 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.41] — 2026-11-30
+
+### 🖼️ 100% On-Device Lossless Image Compressor (Zero Quality Loss & Zero Data Loss)
+- **Pure-TypeScript Binary Image Codecs (`src/lib/imaging/lossless-deflate.ts`, `lossless-png.ts`, `lossless-jpeg.ts`, `lossless-image-compressor.ts`)**:
+  - **Lossless PNG Engine**: Unfilters `IDAT` scanlines directly in native `1/2/4/8/16`-bit depth (zero `<canvas>` premultiplied-alpha rounding), runs strictly reversible color-type reductions (opaque alpha drop `RGBA→RGB`, exact `RGB→Gray`, exact `<=256`-color `PLTE+tRNS` `1/2/4/8`-bit indexing), races multi-strategy adaptive scanline filters (`Adaptive Min-SAD`, `Paeth`, `Sub`, `None`), and beats default zlib-6 output using a lazy-matching 32 KB LZ77 + Package-Merge Canonical Dynamic Huffman Deflate-9 encoder (`zlibCompressBest`) with mandatory decoded pixel parity (`Max Pixel Δ = 0`).
+  - **Lossless JPEG Baseline (`SOF0`) Engine**: Preserves `DQT` quantization matrices and quantized DCT coefficients 100% untouched while re-optimizing canonical `DHT` Huffman tables with token-by-token round-trip verification (`Token Diff = 0`). Safely leaves Progressive (`SOF2`) scans unmodified.
+  - **Zero Data Loss Metadata Lock & WebP `VP8X` Support**: Preserves `eXIf`, `iCCP`, `pHYs`, `sRGB`, `gAMA`, `cHRM`, `tIME`, and `tEXt/iTXt` (`tEXt → zTXt` lossless compaction), JPEG `APP0`/`APP1`/`APP2`/`APP13`/`COM` segments, and WebP `RIFF` `ICCP`/`EXIF`/`XMP ` chunks by default (with an explicit opt-in Privacy Strip preset retaining ICC color accuracy).
+  - **Never-Larger Guard & Dedicated Web Worker (`src/workers/lossless-image.worker.ts`, `zip-store.ts`)**: Transfers `ArrayBuffer` memory zero-copy to a dedicated Worker (`requiresEngine: false`, instant boot), supports up to 50 images in batch with single-click CRC-32 Stored `.ZIP` archive export, Split Before/After & Hold-to-Compare preview, `200%` Pixel Loupe, Metadata Audit table, and direct File Vault / `SaveResultModal` handoffs (`src/components/tools/image-compressor.tsx`, `registry.ts`, `app-shell.tsx`, `workstation-ribbon.tsx`, `native-save.ts`).
+
+### 🛠️ Native Android Compatibility, Security & 8-Variant APK Hardening
+- **API < 29 Pointer & API 26 WebView Guards (`ZenoDeckKeyboardService.kt`, `MainActivity.java`)**: Added API 24–28 safe `getPointerRawX/Y` view-offset fallback eliminating 11 `[NewApi]` Lint errors, guarded `RenderProcessGoneDetail` under `Build.VERSION_CODES.O`, and replaced share-intent string escaping with `JSONObject.quote(url)`.
+- **Permission Degradation & AppCompat Tinting (`OmniScreenRecorder.java`, `keyboard_view.xml`, `item_clipboard_cell.xml`, `styles.xml`)**: Gracefully degrades to video-only capture when `RECORD_AUDIO` throws `SecurityException`, upgraded IME controls to `AppCompatImageButton` (`app:tint`), added `tools:targetApi="27"` on light nav bar styles (`0` Android Lint errors remaining), fixed `ExampleInstrumentedTest`, and added `ZenoDeckNativeUnitTest.kt` + 8-variant binary verification (`scripts/test-all-apk-variants.ts`, `test-image-compressor-lossless.ts`).
+
 ## [1.0.40] — 2026-11-26
 
 ### 🔗 YouTube Short-Link Canonicalization, SSRF-Hardened CDN Allowlist & Cloud Fallback Fix

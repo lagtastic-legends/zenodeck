@@ -14,18 +14,18 @@ console.log("=== ZENODECK & ZENOTAP v1.0.40 RELEASE VERIFICATION ===");
 const root = path.resolve(__dirname, "..");
 
 // 1. Version Synchronization
-console.log("\n[1/4] Checking v1.0.40 version synchronization...");
+console.log("\n[1/4] Checking v1.0.40+ version synchronization...");
 const versionTs = fs.readFileSync(path.join(root, "src/config/version.ts"), "utf-8");
-assert(versionTs.includes('APP_VERSION = "1.0.40"'), 'src/config/version.ts APP_VERSION === "1.0.40"');
+assert(/APP_VERSION = "1\.0\.(4\d|\d{3,})"/.test(versionTs), 'src/config/version.ts APP_VERSION >= "1.0.40"');
 
 const pkgJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
-assert.equal(pkgJson.version, "1.0.40", 'package.json version === "1.0.40"');
+assert(/^1\.0\.(4\d|\d{3,})$/.test(pkgJson.version), 'package.json version >= "1.0.40"');
 assert(pkgJson.scripts["test:ci"].includes("test-youtu-be-cdn-allowlist.ts"), "package.json test:ci includes test-youtu-be-cdn-allowlist.ts");
 assert(pkgJson.scripts["test:ci"].includes("test-v1-0-40-release.ts"), "package.json test:ci includes test-v1-0-40-release.ts");
 
 const gradle = fs.readFileSync(path.join(root, "android/app/build.gradle"), "utf-8");
-assert(gradle.includes('versionName "1.0.40"'), 'build.gradle versionName === "1.0.40"');
-assert(gradle.includes("versionCode 10040"), "build.gradle versionCode === 10040");
+assert(/versionName "1\.0\.(4\d|\d{3,})"/.test(gradle), 'build.gradle versionName >= "1.0.40"');
+assert(/versionCode (1004\d|10[1-9]\d\d|1\d{5,})/.test(gradle), "build.gradle versionCode >= 10040");
 
 const changelog = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf-8");
 assert(changelog.includes("## [1.0.40] — 2026-11-26"), "CHANGELOG.md documents [1.0.40]");
