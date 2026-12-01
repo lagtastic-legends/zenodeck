@@ -221,7 +221,7 @@ export function TopBar() {
               type="button"
               onClick={() => setDownloadModalOpen(true)}
               className="hidden sm:flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2 sm:px-2.5 py-1 text-primary hover:bg-primary/20 hover:border-primary/60 transition-all font-mono text-[10px] uppercase tracking-wider cursor-pointer shrink-0"
-              title="Download Android APK or Install Web App"
+              title="Get ZenoDeck (iPhone Profile, Android APK & Web App)"
             >
               <Download className="size-3 shrink-0" />
               <span className="hidden sm:inline">Get App</span>

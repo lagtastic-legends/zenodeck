@@ -67,15 +67,32 @@ interface NavState {
   _executeHistoryPop: () => Promise<boolean>;
 }
 
-const getInitialView = (): string => {
-  if (typeof window !== "undefined" && window.location.hash) {
-    const raw = window.location.hash.replace(/^#/, "");
-    if (raw === "video-editor" || raw === "editor") return "video-converter";
-    if (raw && raw !== DASHBOARD_VIEW) {
-      return raw;
+const LEGACY_VIEW_ALIASES: Record<string, string> = {
+  "video-editor": "video-converter",
+  editor: "video-converter",
+};
+
+export function resolveInitialViewFromLocation(search = "", hash = ""): string {
+  if (hash) {
+    const rawHash = hash.replace(/^#/, "").trim().toLowerCase();
+    const mapped = LEGACY_VIEW_ALIASES[rawHash] ?? rawHash;
+    if (mapped && mapped !== DASHBOARD_VIEW && /^[a-z0-9-]{1,64}$/.test(mapped)) {
+      return mapped;
+    }
+  }
+  if (search) {
+    const rawTool = new URLSearchParams(search).get("tool")?.trim().toLowerCase() ?? "";
+    const mapped = LEGACY_VIEW_ALIASES[rawTool] ?? rawTool;
+    if (mapped && mapped !== DASHBOARD_VIEW && /^[a-z0-9-]{1,64}$/.test(mapped)) {
+      return mapped;
     }
   }
   return DASHBOARD_VIEW;
+}
+
+const getInitialView = (): string => {
+  if (typeof window === "undefined") return DASHBOARD_VIEW;
+  return resolveInitialViewFromLocation(window.location.search, window.location.hash);
 };
 
 const getInitialAudioMuted = (): boolean => {

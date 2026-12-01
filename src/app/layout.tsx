@@ -109,7 +109,12 @@ export const metadata: Metadata = {
       { url: "/logo.svg", type: "image/svg+xml" },
       { url: "/logo.jpg", type: "image/jpeg" },
     ],
-    apple: [{ url: "/logo.jpg" }],
+    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "ZenoDeck",
+    statusBarStyle: "black-translucent",
   },
   manifest: "/manifest.webmanifest",
 };

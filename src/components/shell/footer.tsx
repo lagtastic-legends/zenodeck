@@ -73,8 +73,16 @@ export function AppFooter() {
               className="flex items-center gap-1 text-primary hover:underline transition-colors cursor-pointer"
             >
               <Smartphone className="size-3" />
-              <span>Get App (APK/PWA)</span>
+              <span>Get App (iPhone / Android / PWA)</span>
             </button>
+            <span className="text-border">·</span>
+            <a
+              href="/api/ios-profile"
+              className="flex items-center gap-1 text-sky-400 hover:underline transition-colors"
+            >
+              <Smartphone className="size-3" />
+              <span>iPhone Profile</span>
+            </a>
             <span className="text-border">·</span>
             <a
               href="/zenodeck.apk"
@@ -82,7 +90,7 @@ export function AppFooter() {
               className="flex items-center gap-1 text-emerald-400 hover:underline transition-colors"
             >
               <Download className="size-3" />
-              <span>APK (11.98MB)</span>
+              <span>Android APK</span>
             </a>
             <span className="text-border">·</span>
             <Link
