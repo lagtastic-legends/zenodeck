@@ -93,6 +93,12 @@ jobs:
             cp "$APK_DIR/app-x86_64-release.apk" dist/app-x86_64-release.apk
           fi
 
+          # 5. Apple iPhone / iPad Configuration Profile (.mobileconfig)
+          if [ -f "public/zenodeck.mobileconfig" ]; then
+            cp "public/zenodeck.mobileconfig" dist/zenodeck.mobileconfig
+            cp "public/zenodeck.mobileconfig" dist/zenodeck-${{ github.ref_name }}.mobileconfig
+          fi
+
           # Release notes selection
           if [ -f "RELEASE_NOTES_${{ github.ref_name }}.md" ]; then
             cp "RELEASE_NOTES_${{ github.ref_name }}.md" dist/RELEASE_NOTES.md
@@ -125,5 +131,6 @@ jobs:
           prerelease: false
           files: |
             dist/*.apk
+            dist/*.mobileconfig
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

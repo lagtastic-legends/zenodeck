@@ -16,6 +16,7 @@ import {
   Download,
   Layers,
   Image as ImageIcon,
+  Smartphone,
 } from "lucide-react";
 import { APP_VERSION } from "@/config/version";
 import { useNavStore } from "@/lib/navigation/nav-store";
@@ -161,12 +162,12 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
-          icon={<Headphones className="size-4.5 text-cyan-400" />}
-          title="3-Stage 8D + Slowed &amp; Reverb"
-          badge="Studio DSP 🎧"
-          description="Combined 3-stage signal chain: 0.87x tape pitch drop, 360° binaural orbit (0.12Hz) with 120Hz mono sub-bass anchor, and lush 35ms pre-delay reverb."
-          accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
-          badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
+          icon={<Smartphone className="size-4.5 text-sky-400" />}
+          title="iPhone &amp; iPad Profile Config"
+          badge="v1.0.42 ✨"
+          description="Customizable .mobileconfig Web Clip installer for iOS Safari: pick any quick-launch tool, custom Home Screen label, full-screen standalone launch, and IgnoreManifestScope support."
+          accentClass="bg-sky-500/15 text-sky-400 border border-sky-500/30"
+          badgeClass="bg-sky-500/15 text-sky-300 border border-sky-500/30"
         />
 
         <FeatureCard
@@ -179,12 +180,12 @@ export function WhatsNewModal() {
         />
 
         <FeatureCard
-          icon={<Globe className="size-4.5 text-emerald-400" />}
-          title="YouTube Short-Link &amp; Cloud Fix"
-          badge="v1.0.40 ✨"
-          description="Canonicalizes youtu.be/Shorts/mobile links, hardens the CDN proxy against SSRF with expanded hosts, and keeps cloud-restricted Web Player previews clean."
-          accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-          badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+          icon={<Headphones className="size-4.5 text-cyan-400" />}
+          title="3-Stage 8D + Slowed &amp; Reverb"
+          badge="Studio DSP 🎧"
+          description="Combined 3-stage signal chain: 0.87x tape pitch drop, 360° binaural orbit (0.12Hz) with 120Hz mono sub-bass anchor, and lush 35ms pre-delay reverb."
+          accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+          badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
         />
 
         <FeatureCard

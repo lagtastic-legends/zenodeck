@@ -5,6 +5,18 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.42] — 2026-12-01
+
+### 🍏 Apple iPhone & iPad `.mobileconfig` Profile Configuration & GitHub Release Support
+- **Customizable Apple Configuration Profile Generator (`src/lib/ios/mobileconfig.ts`, `src/app/api/ios-profile/route.ts`)**:
+  - Replaced static `.mobileconfig` file serving with a dynamic `force-dynamic` profile generator (`GET /api/ios-profile`) supporting customizable Home Screen labels, quick-launch tool destinations (`?tool=<slug>`), `FullScreen`, `IgnoreManifestScope`, and `IsRemovable` flags with embedded ZenoDeck PNG `<data>`, XML entity escaping (`escapeXml`), deterministic RFC-4122 UUIDs for custom tool clips, strict same-origin/URL validation (`isSameTrustedOrigin`, `validateIosProfileUrl`), and `Cache-Control: no-store`.
+  - Updated static fallback `public/zenodeck.mobileconfig` with `<key>IgnoreManifestScope</key><true/>`.
+- **iOS Web Clip UI, Deep-Link Routing & PWA Metadata (`src/components/dialogs/ios-profile-card.tsx`, `app-download-modal.tsx`, `layout.tsx`, `nav-store.ts`, `pwa-store.ts`)**:
+  - Added interactive `IosProfileCard` inside `Get ZenoDeck` (promoted first on iPhone/iPad) featuring Home Screen label customization, quick-launch tool selector from `TOOL_REGISTRY`, Safari-only non-`download` `<a href>` profile installation link, Chrome/in-app browser Safari alert, clipboard link copy, and Apple `Settings → General → VPN & Device Management` install steps.
+  - Added `appleWebApp` standalone metadata and PNG `icons.apple` in `src/app/layout.tsx`, `?tool=` initial route parsing (`resolveInitialViewFromLocation`) in `nav-store.ts`, native `navigator.install()` + single-use `beforeinstallprompt` handling in `pwa-store.ts`, and `test-ios-profile-config.ts`.
+- **GitHub Release `.mobileconfig` Artifact Staging (`.github/workflows/release.yml`, `README.md`)**:
+  - Added `zenodeck.mobileconfig` and `zenodeck-${{ github.ref_name }}.mobileconfig` staging and upload alongside Android release APKs on tagged GitHub Releases.
+
 ## [1.0.41] — 2026-11-30
 
 ### 🖼️ 100% On-Device Lossless Image Compressor (Zero Quality Loss & Zero Data Loss)
