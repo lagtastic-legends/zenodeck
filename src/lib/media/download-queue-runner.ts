@@ -23,6 +23,7 @@ import { notifyJobSuccess, notifyJobError } from "@/lib/notifications";
 import { acquireWakeLock, releaseWakeLock } from "@/lib/wake-lock";
 import { formatDuration } from "@/lib/youtube/innertube";
 import { canonicalizeYouTubeUrl } from "@/lib/media/stream-security";
+import { finalizeMediaDownloadSave } from "@/lib/media/handoff-file";
 
 class DownloadQueueService {
   private isProcessing = false;
@@ -104,6 +105,8 @@ class DownloadQueueService {
             });
           },
         });
+
+        await finalizeMediaDownloadSave(result, { openPopup: true });
 
         resultUrl = result.url;
         localFileName = result.filename;

@@ -6,12 +6,19 @@ export type WorkstationLayoutMode = "standard" | "wide" | "focus";
 export type InspectorTab = "stdout" | "hardware" | "specs";
 export type InspectorWidth = "standard" | "wide";
 
+export interface HandoffOptions {
+  targetMode?: "audio" | "video";
+  audioFormat?: "mp3" | "m4a" | "wav" | "flac";
+  audioKbps?: string;
+}
+
 export interface HandoffPayload {
   file: File | Blob;
   filename: string;
   mimeType: string;
   sourceTool?: string;
   timestamp: number;
+  handoffOptions?: HandoffOptions;
 }
 
 interface WorkstationState {

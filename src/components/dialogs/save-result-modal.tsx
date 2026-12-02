@@ -22,10 +22,14 @@ import {
   Film,
   Lock,
   ArrowRight,
+  Loader2,
+  Music,
+  VolumeX,
+  Waves,
 } from "lucide-react";
 import { ZenoModal } from "@/components/ui/zeno-modal";
 import { useSaveDialogStore } from "@/hooks/useSaveDialogStore";
-import { useWorkstationStore } from "@/hooks/useWorkstationStore";
+import { useWorkstationStore, type HandoffOptions } from "@/hooks/useWorkstationStore";
 import { useNavStore } from "@/lib/navigation/nav-store";
 import { useHaptics } from "@/hooks/use-haptics";
 import { formatBytes } from "@/lib/format";
@@ -33,6 +37,7 @@ import { Capacitor } from "@capacitor/core";
 import { Share } from "@capacitor/share";
 import { openAppSettings } from "@/lib/permissions";
 import { saveGifToKeyboardDeck } from "@/lib/zenodeck-bridge";
+import { resolveHandoffFile } from "@/lib/media/handoff-file";
 
 function getFileCategory(filename: string): "audio" | "video" | "image" | "pdf" | "file" {
   const ext = filename.split(".").pop()?.toLowerCase() || "";
@@ -100,6 +105,8 @@ export function SaveResultModal() {
   const [pathCopied, setPathCopied] = useState(false);
   const [vaultAdded, setVaultAdded] = useState(false);
   const [deckAdded, setDeckAdded] = useState(false);
+  const [hydratingToolId, setHydratingToolId] = useState<string | null>(null);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
   const haptics = useHaptics();
 
   useEffect(() => {
@@ -128,6 +135,9 @@ export function SaveResultModal() {
       setShareSuccess(false);
       setPathCopied(false);
       setVaultAdded(false);
+      setDeckAdded(false);
+      setHandoffError(null);
+      setHydratingToolId(null);
       void haptics.notification(status === "success" ? "success" : "warning");
     }
   }, [isOpen, status, haptics]);
@@ -232,29 +242,60 @@ export function SaveResultModal() {
     }
   };
 
-  const handleHandoff = (targetToolId: string, sourceTool = "studio") => {
+  const handleHandoff = async (
+    targetToolId: string,
+    sourceTool = "studio",
+    handoffOptions?: HandoffOptions,
+  ) => {
+    if (hydratingToolId) return;
     void haptics.medium();
-    const resolvedFile = blob || new File([], filename, { type: category === "video" ? "video/mp4" : "application/octet-stream" });
-    useWorkstationStore.getState().setHandoffFile({
-      file: resolvedFile,
-      filename,
-      mimeType: blob?.type || (category === "video" ? "video/mp4" : category === "audio" ? "audio/mp3" : category === "image" ? "image/png" : "application/octet-stream"),
-      sourceTool: targetToolId === "video-converter" ? "youtube-downloader" : sourceTool,
-      timestamp: Date.now(),
-    });
-    close();
-    useNavStore.getState().navigate(targetToolId);
+    setHandoffError(null);
+    setHydratingToolId(targetToolId);
+    try {
+      const hydrated = await resolveHandoffFile({
+        blob,
+        uri,
+        filename,
+        mimeType: blob?.type,
+      });
+      if (!hydrated || hydrated.size === 0) {
+        setHandoffError(
+          `Could not read saved media bytes for "${filename}". Open it manually inside the tool if Android blocked background file read.`,
+        );
+        return;
+      }
+      useWorkstationStore.getState().setHandoffFile({
+        file: hydrated,
+        filename,
+        mimeType:
+          hydrated.type ||
+          (category === "video"
+            ? "video/mp4"
+            : category === "audio"
+              ? "audio/mp3"
+              : category === "image"
+                ? "image/png"
+                : "application/octet-stream"),
+        sourceTool: targetToolId === "video-converter" ? "youtube-downloader" : sourceTool,
+        timestamp: Date.now(),
+        handoffOptions,
+      });
+      close();
+      useNavStore.getState().navigate(targetToolId);
+    } finally {
+      setHydratingToolId(null);
+    }
   };
 
   const handleOpenStudio = () => {
-    handleHandoff("spatial-8d");
+    void handleHandoff("spatial-8d");
   };
 
   const handleTrimCompress = () => {
     if (category === "audio") {
-      handleHandoff("trimmer");
+      void handleHandoff("trimmer");
     } else {
-      handleHandoff("video-compressor");
+      void handleHandoff("video-compressor");
     }
   };
 
@@ -420,36 +461,92 @@ export function SaveResultModal() {
 
         {/* 1-Tap Workflow Handoffs (Only on Success) */}
         {isSuccess && (
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2.5 pt-1">
             <div className="flex items-center justify-between">
               <p className="font-mono text-[10px] uppercase font-bold tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
                 <Sparkles className="size-3 text-primary animate-pulse" />
-                Continue Workflow in Studio
+                {category === "video"
+                  ? "Audio Extraction & Post-Save Studio Tools"
+                  : "Continue Workflow in Studio"}
               </p>
-              <span className="font-mono text-[9px] text-muted-foreground/70">In-Memory Pipeline</span>
+              <span className="font-mono text-[9px] text-muted-foreground/70">
+                {hydratingToolId ? "Preparing saved file…" : "On-Device Pipeline"}
+              </span>
             </div>
 
-            {/* Prominent Video to Audio Converter Suggestion Card */}
+            {handoffError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-mono text-[11px] text-amber-200"
+              >
+                {handoffError}
+              </div>
+            )}
+
+            {/* Prominent Video to Audio Extraction Card with Direct Format Pills */}
             {category === "video" && (
-              <div className="rounded-2xl border border-violet-500/50 bg-gradient-to-r from-violet-950/50 via-card/85 to-card/65 p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-                <div className="space-y-0.5">
-                  <p className="font-display text-xs sm:text-sm font-bold text-violet-300 flex items-center gap-1.5">
-                    <FileAudio className="size-4 text-violet-400" />
-                    Want MP3 or M4A Audio from this Video?
-                  </p>
-                  <p className="font-mono text-[10px] text-muted-foreground">
-                    Extract bit-perfect 320kbps MP3, M4A, or WAV audio with 1 tap.
-                  </p>
+              <div className="rounded-2xl border border-violet-500/50 bg-gradient-to-r from-violet-950/50 via-card/85 to-card/65 p-3.5 space-y-3 shadow-xs">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="font-display text-xs sm:text-sm font-bold text-violet-300 flex items-center gap-1.5">
+                      <FileAudio className="size-4 text-violet-400" />
+                      Extract Audio from Downloaded Video
+                    </p>
+                    <p className="font-mono text-[10px] text-muted-foreground">
+                      Convert directly into MP3 320kbps, M4A AAC, uncompressed WAV, or lossless FLAC.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={() =>
+                      void handleHandoff("video-converter", "youtube-downloader", {
+                        targetMode: "audio",
+                        audioFormat: "mp3",
+                        audioKbps: "320",
+                      })
+                    }
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-mono text-xs font-bold px-4 py-2.5 shadow-md shadow-violet-500/20 transition-all cursor-pointer shrink-0 active:scale-95 disabled:opacity-60"
+                  >
+                    {hydratingToolId === "video-converter" ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Music className="size-3.5" />
+                    )}
+                    <span>Convert Video to Audio</span>
+                    <ArrowRight className="size-3.5" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleHandoff("video-converter")}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-mono text-xs font-bold px-4 py-2.5 shadow-md shadow-violet-500/20 transition-all cursor-pointer shrink-0 active:scale-95"
-                >
-                  <FileAudio className="size-3.5" />
-                  <span>Convert Video to Audio</span>
-                  <ArrowRight className="size-3.5" />
-                </button>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-violet-500/20">
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-violet-300/80 mr-1">
+                    Quick Extract:
+                  </span>
+                  {(
+                    [
+                      { format: "mp3", label: "MP3 320k" },
+                      { format: "m4a", label: "M4A AAC" },
+                      { format: "wav", label: "WAV Lossless" },
+                      { format: "flac", label: "FLAC Lossless" },
+                    ] as const
+                  ).map((preset) => (
+                    <button
+                      key={preset.format}
+                      type="button"
+                      disabled={Boolean(hydratingToolId)}
+                      onClick={() =>
+                        void handleHandoff("video-converter", "youtube-downloader", {
+                          targetMode: "audio",
+                          audioFormat: preset.format,
+                          audioKbps: "320",
+                        })
+                      }
+                      className="rounded-lg border border-violet-500/35 bg-violet-500/15 hover:bg-violet-500/30 px-2.5 py-1 font-mono text-[10px] font-semibold text-violet-200 transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -458,8 +555,9 @@ export function SaveResultModal() {
                 <>
                   <button
                     type="button"
-                    onClick={() => handleHandoff("spatial-8d")}
-                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-cyan-500/40 hover:bg-cyan-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={handleOpenStudio}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-cyan-500/40 hover:bg-cyan-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group disabled:opacity-60"
                   >
                     <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-cyan-500/10 text-cyan-400 group-hover:bg-cyan-500/20">
                       <Headphones className="size-4" />
@@ -472,8 +570,54 @@ export function SaveResultModal() {
 
                   <button
                     type="button"
-                    onClick={() => handleHandoff("gif-maker")}
-                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-emerald-500/40 hover:bg-emerald-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={() => void handleHandoff("slowed-reverb", "youtube-downloader")}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-fuchsia-500/40 hover:bg-fuchsia-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group disabled:opacity-60"
+                  >
+                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-fuchsia-500/10 text-fuchsia-400 group-hover:bg-fuchsia-500/20">
+                      <Waves className="size-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[11px] font-bold truncate">Slowed + Reverb</p>
+                      <p className="font-mono text-[9px] text-muted-foreground truncate">Lo-fi tape & reverb</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={() => void handleHandoff("trimmer", "youtube-downloader")}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-sky-500/40 hover:bg-sky-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group disabled:opacity-60"
+                  >
+                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-sky-500/10 text-sky-400 group-hover:bg-sky-500/20">
+                      <Scissors className="size-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[11px] font-bold truncate">Trim / Ringtone</p>
+                      <p className="font-mono text-[9px] text-muted-foreground truncate">Extract audio clip</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={handleTrimCompress}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-violet-500/40 hover:bg-violet-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group disabled:opacity-60"
+                  >
+                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-500/10 text-violet-400 group-hover:bg-violet-500/20">
+                      <Scissors className="size-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[11px] font-bold truncate">Compress Video</p>
+                      <p className="font-mono text-[9px] text-muted-foreground truncate">Shrink size ≤10MB</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={() => void handleHandoff("gif-maker", "youtube-downloader")}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-emerald-500/40 hover:bg-emerald-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group disabled:opacity-60"
                   >
                     <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20">
                       <Film className="size-4" />
@@ -486,15 +630,36 @@ export function SaveResultModal() {
 
                   <button
                     type="button"
-                    onClick={() => handleHandoff("video-compressor")}
-                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-violet-500/40 hover:bg-violet-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group"
+                    disabled={Boolean(hydratingToolId)}
+                    onClick={() => void handleHandoff("video-mute", "youtube-downloader")}
+                    className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 hover:border-amber-500/40 hover:bg-amber-500/10 p-2.5 text-left transition-all cursor-pointer text-foreground group disabled:opacity-60"
                   >
-                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-500/10 text-violet-400 group-hover:bg-violet-500/20">
-                      <Scissors className="size-4" />
+                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500/20">
+                      <VolumeX className="size-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-[11px] font-bold truncate">Compress Video</p>
-                      <p className="font-mono text-[9px] text-muted-foreground truncate">Shrink size ≤10MB</p>
+                      <p className="font-mono text-[11px] font-bold truncate">Mute Video</p>
+                      <p className="font-mono text-[9px] text-muted-foreground truncate">Remove audio track</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSendToVault}
+                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                      vaultAdded
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                        : "border-border/60 bg-card/60 hover:border-primary/40 hover:bg-secondary/40 text-foreground"
+                    }`}
+                  >
+                    <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                      {vaultAdded ? <Check className="size-4 text-emerald-400" /> : <Layers className="size-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-[11px] font-bold truncate">
+                        {vaultAdded ? "In ZenoTap Vault" : "ZenoTap Vault"}
+                      </p>
+                      <p className="font-mono text-[9px] text-muted-foreground truncate">Save quick access</p>
                     </div>
                   </button>
                 </>

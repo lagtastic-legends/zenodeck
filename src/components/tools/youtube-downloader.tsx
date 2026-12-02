@@ -59,9 +59,9 @@ import { useFFmpegEngine } from "@/lib/ffmpeg/use-ffmpeg";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useUIAudio } from "@/hooks/useUIAudio";
 import { nativeSave } from "@/lib/native-save";
-import { useSaveDialogStore } from "@/hooks/useSaveDialogStore";
 import { useToast } from "@/hooks/use-toast";
 import { acquireWakeLock, releaseWakeLock } from "@/lib/wake-lock";
+import { finalizeMediaDownloadSave, resolveHandoffFile } from "@/lib/media/handoff-file";
 import {
   extractYouTubeId,
   formatBytes,
@@ -171,12 +171,17 @@ function YouTubeIcon({ className = "size-2.5" }: { className?: string }) {
   );
 }
 
-export function YouTubeDownloader() {
+export function YouTubeDownloader({
+  initialSection = "youtube",
+}: {
+  initialSection?: "youtube" | "social";
+} = {}) {
   const { toast } = useToast();
   const { engine, state: engineState, boot } = useFFmpegEngine();
   const haptics = useHaptics();
   const { playSuccess, playError } = useUIAudio();
 
+  const [downloaderSection, setDownloaderSection] = useState<"youtube" | "social">(initialSection);
   const [inputUrl, setInputUrl] = useState("");
   const [isResolving, setIsResolving] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
@@ -279,7 +284,7 @@ export function YouTubeDownloader() {
     );
   };
 
-  const handleConvertVideoToAudio = () => {
+  const handleConvertVideoToAudio = async () => {
     if (!downloadResult) return;
     if (downloadResult.fileSizeBytes < 256 * 1024) {
       toast({
@@ -290,18 +295,27 @@ export function YouTubeDownloader() {
       return;
     }
     void haptics.medium();
-    const fileToHandoff: File = downloadResult.blob instanceof File
-      ? downloadResult.blob
-      : new File([downloadResult.blob], downloadResult.filename, {
-          type: downloadResult.mimeType || "video/mp4",
-          lastModified: Date.now(),
-        });
+    const fileToHandoff = await resolveHandoffFile({
+      blob: downloadResult.blob,
+      uri: downloadResult.savedNativePath || downloadResult.url,
+      filename: downloadResult.filename,
+      mimeType: downloadResult.mimeType || "video/mp4",
+    });
+    if (!fileToHandoff || fileToHandoff.size === 0) {
+      toast({
+        title: "Saved File Unavailable in WebView",
+        description: "Open Media Converter directly and pick the saved video from Movies/ZenoDeck.",
+        variant: "destructive",
+      });
+      return;
+    }
     useWorkstationStore.getState().setHandoffFile({
       file: fileToHandoff,
       filename: fileToHandoff.name,
       mimeType: fileToHandoff.type || "video/mp4",
       sourceTool: "youtube-downloader",
       timestamp: Date.now(),
+      handoffOptions: { targetMode: "audio", audioFormat: "mp3", audioKbps: "320" },
     });
     useNavStore.getState().navigate("video-converter");
   };
@@ -456,6 +470,7 @@ export function YouTubeDownloader() {
 
     if (detected && detected.platform !== "youtube") {
       setActivePlatform(detected.platform);
+      setDownloaderSection("social");
       setResolveError(null);
       setIsResolving(true);
       setVideoInfo(null);
@@ -522,6 +537,7 @@ export function YouTubeDownloader() {
     }
 
     setActivePlatform("youtube");
+    setDownloaderSection("youtube");
     setResolveError(null);
     setIsResolving(true);
     setVideoInfo(null);
@@ -768,6 +784,16 @@ export function YouTubeDownloader() {
 
         currentResultUrlRef.current = result.url;
         setDownloadResult(result);
+        setProgress({
+          phase: "complete",
+          progress: 100,
+          speedMbps: 0,
+          downloadedBytes: result.fileSizeBytes,
+          totalBytes: result.fileSizeBytes,
+          activeThreads: 0,
+          etaSeconds: 0,
+          statusMessage: "Saved! Choose audio extraction or studio tools in the popup.",
+        });
         void haptics.success();
         playSuccess();
 
@@ -923,7 +949,7 @@ export function YouTubeDownloader() {
 
       currentResultUrlRef.current = fbResult.url;
       setDownloadResult(fbResult);
-      await nativeSave(blob, filename);
+      await finalizeMediaDownloadSave(fbResult, { openPopup: true });
 
       void haptics.success();
       playSuccess();
@@ -1046,21 +1072,7 @@ export function YouTubeDownloader() {
       currentResultUrlRef.current = result.url;
       setDownloadResult(result);
 
-      if (result.savedNativePath || result.url.startsWith("file://")) {
-        // Native Android MediaMuxer already muxed directly into Movies/ZenoDeck and indexed into MediaStore
-        const nativeUri = result.savedNativePath
-          ? (result.savedNativePath.startsWith("file://") ? result.savedNativePath : `file://${result.savedNativePath}`)
-          : result.url;
-        useSaveDialogStore.getState().showSuccess({
-          filename: result.filename,
-          directory: "Movies/ZenoDeck",
-          uri: nativeUri,
-          fileSize: result.fileSizeBytes,
-          blob: result.blob,
-        });
-      } else {
-        await nativeSave(result.blob, result.filename);
-      }
+      await finalizeMediaDownloadSave(result, { openPopup: true });
       void haptics.success();
       playSuccess();
 
@@ -1297,20 +1309,7 @@ export function YouTubeDownloader() {
   const handleSaveToDevice = async () => {
     if (!downloadResult) return;
     void haptics.medium();
-    if (downloadResult.savedNativePath || downloadResult.url.startsWith("file://")) {
-      const nativeUri = downloadResult.savedNativePath
-        ? (downloadResult.savedNativePath.startsWith("file://") ? downloadResult.savedNativePath : `file://${downloadResult.savedNativePath}`)
-        : downloadResult.url;
-      useSaveDialogStore.getState().showSuccess({
-        filename: downloadResult.filename,
-        directory: "Movies/ZenoDeck",
-        uri: nativeUri,
-        fileSize: downloadResult.fileSizeBytes,
-        blob: downloadResult.blob,
-      });
-      return;
-    }
-    await nativeSave(downloadResult.blob, downloadResult.filename);
+    await finalizeMediaDownloadSave(downloadResult, { openPopup: true });
   };
 
   // Subtitle Handlers
@@ -1398,9 +1397,34 @@ export function YouTubeDownloader() {
     setActiveViewTab("queue");
   };
 
+  const handleSectionSwitch = (section: "youtube" | "social") => {
+    setDownloaderSection(section);
+    setActiveViewTab("downloader");
+    setResolveError(null);
+    if (section === "youtube") {
+      if (activePlatform !== "youtube") {
+        setVideoInfo(null);
+        setUniversalMedia(null);
+        clearResult();
+      }
+      setActivePlatform("youtube");
+    } else {
+      if (activePlatform === "youtube") {
+        setVideoInfo(null);
+        setPlaylistInfo(null);
+        setIsPlaylistMode(false);
+        clearResult();
+        setActivePlatform("tiktok");
+      }
+    }
+    void haptics.light();
+  };
+
   // Sample 4K Demo Video
   const handleLoadSample = () => {
     const sample = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+    setActiveViewTab("downloader");
+    setDownloaderSection("youtube");
     setInputUrl(sample);
     void handleResolve(sample);
   };
@@ -1410,31 +1434,89 @@ export function YouTubeDownloader() {
       {/* Platform Strip & 4K Sample Trigger */}
       <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-4 max-w-full pb-1 scroll-smooth flex-1 min-w-0">
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-red-400">
-            <YouTubeIcon className="size-2.5" />
+          <button
+            type="button"
+            onClick={() => handleSectionSwitch("youtube")}
+            aria-pressed={downloaderSection === "youtube"}
+            className={`flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              downloaderSection === "youtube"
+                ? "border-red-400/70 bg-red-500/25 text-red-200 shadow-xs"
+                : "border-red-500/40 bg-red-500/15 text-red-400 hover:bg-red-500/20"
+            }`}
+          >
+            <YouTubeIcon className="size-2.5" aria-hidden="true" />
             <span>YouTube 4K</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-cyan-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("tiktok");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-cyan-400 hover:bg-cyan-500/25 transition-all cursor-pointer"
+          >
             <span>TikTok No-WM</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-pink-500/40 bg-pink-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-pink-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("instagram");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-pink-500/40 bg-pink-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-pink-400 hover:bg-pink-500/25 transition-all cursor-pointer"
+          >
             <span>Instagram Reels</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-sky-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("twitter");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-sky-400 hover:bg-sky-500/25 transition-all cursor-pointer"
+          >
             <span>X / Twitter</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-orange-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("reddit");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-orange-400 hover:bg-orange-500/25 transition-all cursor-pointer"
+          >
             <span>Reddit Mux</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-blue-500/40 bg-blue-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-blue-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("facebook");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-blue-500/40 bg-blue-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-blue-400 hover:bg-blue-500/25 transition-all cursor-pointer"
+          >
             <span>Facebook</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-teal-500/40 bg-teal-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-teal-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("vimeo");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-teal-500/40 bg-teal-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-teal-400 hover:bg-teal-500/25 transition-all cursor-pointer"
+          >
             <span>Vimeo</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-purple-400">
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleSectionSwitch("social");
+              setActivePlatform("twitch");
+            }}
+            className="flex shrink-0 items-center gap-1 rounded-full border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-purple-400 hover:bg-purple-500/25 transition-all cursor-pointer"
+          >
             <span>Twitch</span>
-          </span>
+          </button>
           <span className="flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-400">
             <span>yt-dlp Core</span>
           </span>
@@ -1464,7 +1546,7 @@ export function YouTubeDownloader() {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Film className="hidden xs:inline sm:inline size-3.5 shrink-0" />
+          <Film className="hidden xs:inline sm:inline size-3.5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">Downloader</span>
         </button>
 
@@ -1480,7 +1562,7 @@ export function YouTubeDownloader() {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Layers className="hidden xs:inline sm:inline size-3.5 shrink-0" />
+          <Layers className="hidden xs:inline sm:inline size-3.5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">Queue</span>
           {activeQueueCount > 0 && (
             <span className="px-1.5 py-0.2 rounded-full bg-[#A79277]/30 text-[9px] text-[#F7E7CE] font-bold shrink-0 animate-pulse border border-[#A79277]/40">
@@ -1501,7 +1583,7 @@ export function YouTubeDownloader() {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Subtitles className="hidden xs:inline sm:inline size-3.5 shrink-0" />
+          <Subtitles className="hidden xs:inline sm:inline size-3.5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">Subtitles</span>
           {videoInfo?.subtitles && videoInfo.subtitles.length > 0 && (
             <span className="px-1 py-0.2 rounded-full bg-[#A79277]/30 text-[9px] text-[#F7E7CE] font-bold shrink-0">
@@ -1522,7 +1604,7 @@ export function YouTubeDownloader() {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <History className="hidden xs:inline sm:inline size-3.5 shrink-0" />
+          <History className="hidden xs:inline sm:inline size-3.5 shrink-0" aria-hidden="true" />
           <span className="whitespace-nowrap">Vault</span>
           {historyStore.items.length > 0 && (
             <span className="px-1 py-0.2 rounded-full bg-amber-500/30 text-[9px] text-amber-300 font-bold shrink-0">
@@ -1535,38 +1617,150 @@ export function YouTubeDownloader() {
       {/* 1. Downloader Main View */}
       {activeViewTab === "downloader" && (
         <div className="space-y-4">
-          {/* URL Input Bar */}
-      <div className="panel-hud rounded-2xl border border-primary/20 bg-card/50 p-4 sm:p-5 shadow-elevation1 space-y-3">
-        <div className="flex items-center justify-between">
-          <label className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-            Enter Media Link (YouTube, TikTok, Instagram, Twitter/X, Reddit, Facebook, Vimeo, Twitch…)
-          </label>
-          {detectPlatform(inputUrl) && (
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase tracking-wider border ${
-                PLATFORM_CONFIGS[detectPlatform(inputUrl)!.platform].badgeClass
+          {/* Dedicated Section Switcher: YouTube Video Downloader vs Universal Social & Web Downloader */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label="Downloader Section Selector">
+            <button
+              type="button"
+              data-downloader-section="youtube"
+              aria-pressed={downloaderSection === "youtube"}
+              onClick={() => handleSectionSwitch("youtube")}
+              className={`relative flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                downloaderSection === "youtube"
+                  ? "border-red-500/60 bg-gradient-to-br from-red-500/15 via-[#102C26]/70 to-card/90 shadow-elevation1"
+                  : "border-border/70 bg-card/45 hover:border-red-500/40 hover:bg-card/70"
               }`}
             >
-              {PLATFORM_CONFIGS[detectPlatform(inputUrl)!.platform].name} Detected
-            </span>
-          )}
+              <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${
+                downloaderSection === "youtube"
+                  ? "border-red-400/50 bg-red-500/20 text-red-400"
+                  : "border-border/60 bg-background/60 text-muted-foreground"
+              }`}>
+                <YouTubeIcon className="size-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-xs sm:text-sm font-bold text-foreground">
+                    YouTube Video Downloader
+                  </span>
+                  {downloaderSection === "youtube" && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-red-400/50 bg-red-500/20 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-red-300 shrink-0">
+                      <CheckCircle2 className="size-2.5" aria-hidden="true" />
+                      <span>Active</span>
+                    </span>
+                  )}
+                </div>
+                <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">
+                  4K / 8K DASH Mux · Shorts · Batch Playlists · Subtitles
+                </p>
+              </div>
+              {downloaderSection === "youtube" && (
+                <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-[3px] rounded-full bg-red-500/80" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              data-downloader-section="social"
+              aria-pressed={downloaderSection === "social"}
+              onClick={() => handleSectionSwitch("social")}
+              className={`relative flex items-start gap-3 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                downloaderSection === "social"
+                  ? "border-cyan-500/60 bg-gradient-to-br from-cyan-500/15 via-[#102C26]/70 to-card/90 shadow-elevation1"
+                  : "border-border/70 bg-card/45 hover:border-cyan-500/40 hover:bg-card/70"
+              }`}
+            >
+              <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${
+                downloaderSection === "social"
+                  ? "border-cyan-400/50 bg-cyan-500/20 text-cyan-300"
+                  : "border-border/60 bg-background/60 text-muted-foreground"
+              }`}>
+                <Globe className="size-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-xs sm:text-sm font-bold text-foreground">
+                    Social & Web Downloader
+                  </span>
+                  {downloaderSection === "social" && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-cyan-500/20 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-cyan-200 shrink-0">
+                      <CheckCircle2 className="size-2.5" aria-hidden="true" />
+                      <span>Active</span>
+                    </span>
+                  )}
+                </div>
+                <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">
+                  TikTok No-WM · Reels · Twitter/X · Reddit · Facebook · Vimeo
+                </p>
+              </div>
+              {downloaderSection === "social" && (
+                <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-[3px] rounded-full bg-cyan-400/80" />
+              )}
+            </button>
+          </div>
+
+          {/* URL Input Bar */}
+      <div className={`panel-hud rounded-2xl border p-4 sm:p-5 shadow-elevation1 space-y-3 ${
+        downloaderSection === "youtube"
+          ? "border-red-500/30 bg-card/55"
+          : "border-cyan-500/30 bg-card/55"
+      }`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="universal-media-url-input" className="block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            {downloaderSection === "youtube"
+              ? "YouTube Video, Shorts, Music & Playlist Link"
+              : "Social & Web Media Link (TikTok, Instagram, Twitter/X, Reddit, Facebook, Vimeo…)"}
+          </label>
+          <div className="flex items-center gap-1.5">
+            {detectPlatform(inputUrl) ? (
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase tracking-wider border ${
+                  PLATFORM_CONFIGS[detectPlatform(inputUrl)!.platform].badgeClass
+                }`}
+              >
+                {PLATFORM_CONFIGS[detectPlatform(inputUrl)!.platform].name} Detected
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-bold uppercase tracking-wider border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                <Sparkles className="size-2.5" aria-hidden="true" />
+                <span>Auto-Save · Audio Popup</span>
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
           <div className="relative flex-1 min-w-0">
             <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">
-              <Zap className="size-4 text-primary" />
+              {downloaderSection === "youtube" ? (
+                <YouTubeIcon className="size-4 text-red-400" aria-hidden="true" />
+              ) : (
+                <Zap className="size-4 text-cyan-400" aria-hidden="true" />
+              )}
             </div>
             <input
+              id="universal-media-url-input"
               type="text"
               value={inputUrl}
               onChange={(e) => {
-                setInputUrl(e.target.value);
+                const nextVal = e.target.value;
+                setInputUrl(nextVal);
                 setResolveError(null);
+                const detectedNext = detectPlatform(nextVal);
+                if (detectedNext && detectedNext.platform !== "youtube") {
+                  setDownloaderSection("social");
+                  setActivePlatform(detectedNext.platform);
+                } else if (extractYouTubeId(nextVal) || extractPlaylistId(nextVal)) {
+                  setDownloaderSection("youtube");
+                  setActivePlatform("youtube");
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") void handleResolve();
               }}
-              placeholder="Paste YouTube, TikTok, Instagram, X/Twitter, Reddit, Facebook, Vimeo or any video link…"
+              placeholder={
+                downloaderSection === "youtube"
+                  ? "Paste YouTube Video, Shorts, Music, or Playlist URL (auto-saves + audio popup)…"
+                  : "Paste TikTok, Instagram Reels, X/Twitter, Reddit, Facebook, Vimeo, Twitch link…"
+              }
               disabled={isResolving || isDownloading}
               className={`w-full rounded-xl border border-border/80 bg-background/80 py-2.5 pl-10 ${
                 inputUrl.length > 0 ? "pr-28" : "pr-20"
@@ -1584,21 +1778,19 @@ export function YouTubeDownloader() {
                     void haptics.light();
                   }}
                   disabled={isResolving || isDownloading}
-                  className="flex items-center justify-center size-6 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-                  title="Remove link"
+                  className="flex items-center justify-center min-h-7 min-w-7 size-7 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
                   aria-label="Remove link"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-3.5" aria-hidden="true" />
                 </button>
               )}
               <button
                 type="button"
                 onClick={handlePaste}
                 disabled={isResolving || isDownloading}
-                className="flex items-center gap-1 rounded-lg border border-border/60 bg-card/80 px-2 py-1 font-mono text-[10px] text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-                title="Paste from clipboard"
+                className="flex items-center gap-1 rounded-lg border border-border/60 bg-card/80 px-2 py-1 min-h-7 font-mono text-[10px] text-muted-foreground hover:text-foreground transition-all cursor-pointer"
               >
-                <Clipboard className="size-3" />
+                <Clipboard className="size-3" aria-hidden="true" />
                 <span>Paste</span>
               </button>
             </div>

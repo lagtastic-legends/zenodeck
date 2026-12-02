@@ -308,11 +308,26 @@ export function MediaConverter() {
           }
         })
         .catch(() => {});
-      if (handoff.sourceTool === "youtube-downloader" || (handoff.mimeType?.startsWith("video/") && handoff.filename)) {
+      const opts = handoff.handoffOptions;
+      if (opts?.targetMode === "audio" || handoff.sourceTool === "youtube-downloader" || (handoff.mimeType?.startsWith("video/") && handoff.filename)) {
         setMode("audio");
-        setAudioFormat("mp3");
-        setAudioKbps("320");
-        setActivePresetId("audiophile-320k-mp3");
+        if (opts?.audioFormat) {
+          setAudioFormat(opts.audioFormat);
+          setAudioKbps(opts.audioKbps || "320");
+          setActivePresetId(
+            opts.audioFormat === "wav"
+              ? "studio-lossless-wav"
+              : opts.audioFormat === "flac"
+              ? "lossless-flac"
+              : "audiophile-320k-mp3"
+          );
+        } else {
+          setAudioFormat("mp3");
+          setAudioKbps("320");
+          setActivePresetId("audiophile-320k-mp3");
+        }
+      } else if (opts?.targetMode === "video") {
+        setMode("video");
       }
     }
   }, []);

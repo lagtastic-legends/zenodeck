@@ -7,6 +7,7 @@
 import { universalFetch } from "./innertube-bridge";
 import type { UniversalMediaInfo, UniversalQualityOption } from "./types";
 import { nativeSave } from "@/lib/native-save";
+import { useSaveDialogStore } from "@/hooks/useSaveDialogStore";
 import { getOrInitTurboEngine } from "@/lib/youtube/turbo-downloader";
 import { getYouTubeApiUrl } from "@/lib/youtube/innertube";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
@@ -457,6 +458,14 @@ export async function downloadUniversalMedia(
       : `file://${res.outputPath}`;
 
     const finalBlob = new Blob([new Uint8Array(0)], { type: res.mimeType });
+    const nativeUri = res.outputPath.startsWith("file://") ? res.outputPath : `file://${res.outputPath}`;
+    useSaveDialogStore.getState().showSuccess({
+      filename: res.filename,
+      directory: "Movies/ZenoDeck",
+      uri: nativeUri,
+      fileSize: res.fileSizeBytes,
+      blob: finalBlob,
+    });
     onProgress({ phase: "complete", message: "Download complete!", percent: 100 });
     return {
       blob: finalBlob,
@@ -528,15 +537,29 @@ export async function downloadUniversalMedia(
           onProgress: (msg) => onProgress({ phase: "muxing", message: msg, percent: 80 }),
         });
         const finalBlob = new Blob([new Uint8Array(0)], { type: "video/mp4" });
+        const webViewUrl = Capacitor.isNativePlatform()
+          ? Capacitor.convertFileSrc(muxRes.outputPath)
+          : `file://${muxRes.outputPath}`;
+        const nativeUri = muxRes.outputPath.startsWith("file://")
+          ? muxRes.outputPath
+          : `file://${muxRes.outputPath}`;
+        useSaveDialogStore.getState().showSuccess({
+          filename: finalFilename,
+          directory: "Movies/ZenoDeck",
+          uri: nativeUri,
+          fileSize: muxRes.fileSizeBytes,
+          blob: finalBlob,
+        });
         onProgress({ phase: "complete", message: "Download and hardware muxing complete!", percent: 100 });
         return {
           blob: finalBlob,
-          url: "",
+          url: webViewUrl,
           filename: finalFilename,
           fileSizeBytes: muxRes.fileSizeBytes,
           mimeType: "video/mp4",
           is4K: false,
           is60fps: false,
+          savedNativePath: muxRes.outputPath,
         };
       }
 
