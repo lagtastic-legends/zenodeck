@@ -5,6 +5,29 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.43] — 2026-12-02
+
+### 🛡️ Security, Origin Validation & CI Hardening
+- **ZenoTap Cryptography & Strict Origin Validation (`src/lib/zenotap/security.ts`, `device/pair/route.ts`, `sync/route.ts`)**:
+  - Removed the static hardcoded `DEFAULT_SECRET` fallback in `security.ts` (generating an ephemeral CSPRNG `crypto.randomBytes(32)` secret per process when `ZENOTAP_SIGNING_SECRET` is unset).
+  - Replaced substring `.includes()` checks in `isAllowedOrigin()` with exact URL/Origin tuple parsing (`matchesExactOrigin`), explicit Capacitor/Ionic native origin checks before opaque `"null"` rejection, bounded `rateLimits` eviction (`MAX_RATE_LIMIT_KEYS = 5000`), `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store`.
+  - Replaced `Math.random()` 6-digit pairing codes with `crypto.randomInt(100000, 1000000)`, rate-limited unauthenticated `GET` pair-code polling (`30 req/min`), and hardened `sync` base URL resolution.
+- **AI Endpoint, Media Stream SSRF & Android Backup Hardening (`src/app/api/ai/route.ts`, `media/download/route.ts`, `youtube/stream/route.ts`, `stream-security.ts`, `next.config.ts`, `AndroidManifest.xml`)**:
+  - Moved `GEMINI_API_KEY` from the URL query parameter into the `x-goog-api-key` header, added IP rate limiting (`20 req/min`), payload bounds (`<= 64 KB`, `1..40` turns), `AbortSignal.timeout(25_000)`, and sanitized error responses.
+  - Added hostname-parsed `isYouTubeUrl()` and `getMediaUpstreamReferer()` helpers in `stream-security.ts` and enforced `isAllowedStreamHost()` on candidate/extractor stream fetches in `/api/media/download`.
+  - Added `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy` headers in `next.config.ts`, set `android:allowBackup="false"` in `AndroidManifest.xml`, re-enabled core ESLint checks (fixing `jsx-a11y/alt-text` in `permission-gate.tsx` and `no-redeclare` in `spatial-8d.worklet.ts`), added `npm run lint` to `.github/workflows/ci.yml`, added `scripts/test-security-perf-a11y-hardening.ts`, and expanded `test:ci` with 6 core suites.
+
+### ⚡ Performance & Bundle Optimization
+- **Zero-Churn Haptics, Deferred Lottie Search & Clean Lazy Chunks (`src/hooks/use-haptics.ts`, `search-lottie-icon.tsx`, `app-shell.tsx`, `tool-grid.tsx`, `next.config.ts`)**:
+  - Stabilized `useHaptics()` via `useMemo` to eliminate cascading modal effect re-runs and event-listener churn.
+  - Replaced eager bundling of the 1,332-line `search-lottie.json` + `lottie-web` with an immediate Lucide `<Search />` placeholder and on-demand dynamic import on hover/open (bypassed cleanly under `prefers-reduced-motion`).
+  - Removed 10 dead unused `lazy(...)` imports in `app-shell.tsx`, wrapped root modals (`AskOmni`, `SaveResultModal`, `WhatsNewModal`) in `<Suspense fallback={null}>`, enabled `experimental.optimizePackageImports: ["lucide-react", "framer-motion"]`, and applied `.tool-card-deferred` (`content-visibility: auto; contain-intrinsic-size: auto none auto 136px;`) to below-the-fold tool cards (`index >= 6`).
+
+### ♿ UI/UX & Accessibility Polish
+- **Nested-Safe `ZenoModal`, Skip Navigation & Reduced Motion (`src/components/ui/zeno-modal.tsx`, `app-shell.tsx`, `globals.css`)**:
+  - Added a ref-counted `activeModalStack`, `#zeno-app-root` `inert` background isolation, initial focus & trigger focus restoration, topmost-only `Escape`/`Tab` scoping, `useId()`-linked `aria-labelledby`/`aria-describedby`, and `overscroll-behavior: contain` without mutating `document.body.style.overflow`.
+  - Added a `.zeno-skip-link` targeting `<main id="main-content" tabIndex={-1}>`, high-contrast `:focus-visible` outlines across all themes, native `dialog:modal` rules, and reduced-motion pause rules for shimmer/ping/pulse animations.
+
 ## [1.0.42] — 2026-12-01
 
 ### 🍏 Apple iPhone & iPad `.mobileconfig` Profile Configuration & GitHub Release Support

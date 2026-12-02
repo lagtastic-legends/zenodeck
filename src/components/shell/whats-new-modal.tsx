@@ -162,6 +162,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<ShieldCheck className="size-4.5 text-emerald-400" />}
+          title="Security, Perf &amp; A11y Hardening"
+          badge="v1.0.43 ✨"
+          description="CSPRNG pairing codes &amp; upload tickets, strict origin &amp; SSRF guards, memoized haptics, deferred Lottie search, content-visibility tiles &amp; inert modal focus trapping."
+          accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+          badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        />
+
+        <FeatureCard
           icon={<Smartphone className="size-4.5 text-sky-400" />}
           title="iPhone &amp; iPad Profile Config"
           badge="v1.0.42 ✨"
@@ -186,15 +195,6 @@ export function WhatsNewModal() {
           description="Combined 3-stage signal chain: 0.87x tape pitch drop, 360° binaural orbit (0.12Hz) with 120Hz mono sub-bass anchor, and lush 35ms pre-delay reverb."
           accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
           badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
-        />
-
-        <FeatureCard
-          icon={<Keyboard className="size-4.5 text-amber-400" />}
-          title="ZenoTap Ergonomic IME Suite"
-          badge="120fps ✨"
-          description="Flagship zero-latency typing, 4-tier hardware haptics, 82% one-handed mode with flip gutters, 320ms long-press rails, and Champagne Gold glide trails."
-          accentClass="bg-amber-500/15 text-amber-400 border border-amber-500/30"
-          badgeClass="bg-amber-500/15 text-amber-300 border border-amber-500/30"
         />
       </div>
     </ZenoModal>

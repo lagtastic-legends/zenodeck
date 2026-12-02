@@ -30,7 +30,7 @@ assert(releaseNotes.includes("v1.0.42") && releaseNotes.includes("10042"), "RELE
 
 const readme = fs.readFileSync(path.join(root, "README.md"), "utf-8");
 assert(readme.includes("v1.0.42"), "README.md highlights v1.0.42");
-assert(readme.includes("releases/download/v1.0.42/zenodeck.mobileconfig"), "README.md links GitHub Release .mobileconfig asset");
+assert(/releases\/download\/v1\.0\.(4[2-9]|[5-9]\d|\d{3,})\/zenodeck\.mobileconfig/.test(readme), "README.md links GitHub Release .mobileconfig asset");
 
 const whatsNew = fs.readFileSync(path.join(root, "src/components/shell/whats-new-modal.tsx"), "utf-8");
 assert(whatsNew.includes("iPhone &amp; iPad Profile Config"), "whats-new-modal.tsx highlights iPhone & iPad Profile Config");
