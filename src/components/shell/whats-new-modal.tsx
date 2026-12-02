@@ -69,7 +69,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -162,6 +162,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<Film className="size-4.5 text-red-400" />}
+          title="YouTube &amp; Social Sections + Auto-Save"
+          badge="v1.0.44 ✨"
+          description="Dedicated YouTube Video Downloader &amp; Social/Web Downloader decks, unified automatic saving, and instant post-save Audio Extraction (MP3/M4A/WAV/FLAC) &amp; Studio Tools popup."
+          accentClass="bg-red-500/15 text-red-400 border border-red-500/30"
+          badgeClass="bg-red-500/15 text-red-300 border border-red-500/30"
+        />
+
+        <FeatureCard
           icon={<ShieldCheck className="size-4.5 text-emerald-400" />}
           title="Security, Perf &amp; A11y Hardening"
           badge="v1.0.43 ✨"
@@ -186,15 +195,6 @@ export function WhatsNewModal() {
           description="100% on-device PNG, Baseline JPEG &amp; WebP lossless compression (PSNR ∞, Max Δ = 0) with full EXIF, ICC profile, XMP &amp; DPI metadata preservation."
           accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
           badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-        />
-
-        <FeatureCard
-          icon={<Headphones className="size-4.5 text-cyan-400" />}
-          title="3-Stage 8D + Slowed &amp; Reverb"
-          badge="Studio DSP 🎧"
-          description="Combined 3-stage signal chain: 0.87x tape pitch drop, 360° binaural orbit (0.12Hz) with 120Hz mono sub-bass anchor, and lush 35ms pre-delay reverb."
-          accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
-          badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
         />
       </div>
     </ZenoModal>

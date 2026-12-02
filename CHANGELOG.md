@@ -5,6 +5,22 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.44] — 2026-12-02
+
+### 🎬 Universal Media Downloader: Dedicated YouTube vs. Social Sections
+- **Separate YouTube Video Downloader & Social/Web Downloader Decks (`src/components/tools/youtube-downloader.tsx`)**:
+  - Added dedicated interactive deck switcher (`data-downloader-section="youtube"` vs. `data-downloader-section="social"`, backed by `initialSection` & `downloaderSection` state) separating **YouTube Video Downloader** (`4K/8K DASH Mux · Shorts · Batch Playlists · Subtitles`) from **Social & Web Downloader** (`TikTok No-WM · Instagram Reels · X/Twitter · Reddit DASH · Facebook · Vimeo · Twitch`).
+  - Added semantic `aria-pressed` states, non-color-only active underline/badge indicators, interactive header platform chips, explicit `<label htmlFor="universal-media-url-input">` linkage, and automatic section detection/routing on typing, clipboard paste, `Load 4K Sample`, and `handleResolve`.
+
+### 💾 Automatic Saving & Post-Save Audio Extraction / Studio Tools Popup
+- **Unified Auto-Save & Native Blob Hydration (`src/lib/media/handoff-file.ts`, `downloader.ts`, `download-queue-runner.ts`, `youtube-downloader.tsx`)**:
+  - Added `finalizeMediaDownloadSave(result, { openPopup })` to automatically save Web downloads via `nativeSave(...)` and trigger `useSaveDialogStore.getState().showSuccess(...)` across Web fallbacks, manual saves, Android `executeNativeYouTubeDownload`, split-DASH `executeNativeAndroidMux` (`savedNativePath`), and background queue tasks (`nextTask.platform === "youtube"`).
+  - Added `resolveHandoffFile` to automatically hydrate 0-byte Android native placeholder `Blob`s via `Capacitor.convertFileSrc` HTTP fetch with `@capacitor/filesystem` base64 fallback prior to opening any tool.
+- **Post-Save Popup & Pre-Configured Audio Conversion (`src/components/dialogs/save-result-modal.tsx`, `useWorkstationStore.ts`, `media-converter.tsx`)**:
+  - Upgraded `SaveResultModal` to open automatically right after download completion & save, presenting **Audio Extraction** actions (`Convert Video to Audio`, `MP3 320k`, `M4A AAC`, `WAV Lossless`, `FLAC Lossless`) alongside **Other Studio Tools** (`Slowed + Reverb`, `8D Audio Studio`, `Trim / Ringtone`, `Compress Video`, `Convert to GIF`, `Mute Video`, `ZenoTap Vault`), complete with loading state (`hydratingToolId`) and inline error handling (`handoffError`).
+  - Extended `HandoffPayload` with structured `HandoffOptions` (`targetMode`, `audioFormat`, `audioKbps`) honored by `MediaConverter` (`audiophile-320k-mp3`, `studio-lossless-wav`, `lossless-flac`, `m4a`).
+  - Added regression test suite `scripts/test-downloader-sections-and-postsave.ts` and `scripts/test-v1-0-44-release.ts` to `test:ci`.
+
 ## [1.0.43] — 2026-12-02
 
 ### 🛡️ Security, Origin Validation & CI Hardening
