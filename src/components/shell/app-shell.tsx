@@ -5,8 +5,8 @@
  * animated view switcher between the Dashboard and individual tool views.
  */
 
-import { AnimatePresence, motion } from "framer-motion";
-import { Compass, Database, Download, Layers, Loader2, Scissors, Smartphone, Sparkles, Video } from "lucide-react";
+import { motion } from "framer-motion";
+import { Compass, Database, Layers, Loader2, Scissors, Sparkles, Video } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { AuthGateway } from "@/components/auth/auth-gateway";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -15,7 +15,6 @@ import { AppFooter } from "@/components/shell/footer";
 import { TopBar } from "@/components/shell/top-bar";
 import { StickyMobileCta } from "@/components/shell/sticky-mobile-cta";
 import { FloatingToolbar } from "@/components/ui/floating-toolbar";
-import AskOmni from "@/components/AskOmni";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { useNavStore } from "@/lib/navigation/nav-store";
@@ -23,8 +22,6 @@ import { useAiStore } from "@/store/useAiStore";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { BackConfirmDialog } from "@/components/navigation/back-confirm-dialog";
-import { SaveResultModal } from "@/components/dialogs/save-result-modal";
-import { WhatsNewModal } from "@/components/shell/whats-new-modal";
 import { PermissionGate } from "@/components/shell/permission-gate";
 import { useAuth } from "@/lib/auth/auth-context";
 import { DesktopSidebar } from "@/components/shell/desktop-sidebar";
@@ -35,27 +32,22 @@ import { ToolLaunchShell } from "@/components/shell/tool-launch-shell";
 import { TOOL_REGISTRY } from "@/lib/tools/registry";
 import {
   HUB_PARALLAX_SPRING,
-  APP_LAUNCH_SPRING,
   GPU_ACCELERATED_STYLE,
-  getZenoShellLayoutId,
-  getZenoIconLayoutId,
-  getZenoTitleLayoutId,
 } from "@/constants/motion";
+
+const AskOmni = lazy(() => import("@/components/AskOmni"));
+const SaveResultModal = lazy(() =>
+  import("@/components/dialogs/save-result-modal").then((m) => ({ default: m.SaveResultModal })),
+);
+const WhatsNewModal = lazy(() =>
+  import("@/components/shell/whats-new-modal").then((m) => ({ default: m.WhatsNewModal })),
+);
 
 /* Dynamic code-split tool modules to control memory & isolate thread workloads */
 const MediaConverter = lazy(() => import("@/components/tools/media-converter").then((m) => ({ default: m.MediaConverter })));
 const VideoCompressor = lazy(() => import("@/components/tools/video-compressor").then((m) => ({ default: m.VideoCompressor })));
 const VideoMute = lazy(() => import("@/components/tools/video-mute").then((m) => ({ default: m.VideoMute })));
 const GifMaker = lazy(() => import("@/components/tools/gif-maker").then((m) => ({ default: m.GifMaker })));
-const AudioEditor = lazy(() => import("@/components/tools/audio-editor").then((m) => ({ default: m.AudioEditor })));
-const SlowedReverb = lazy(() => import("@/components/tools/slowed-reverb").then((m) => ({ default: m.SlowedReverb })));
-const BassBooster = lazy(() => import("@/components/tools/bass-booster").then((m) => ({ default: m.BassBooster })));
-const Spatial8D = lazy(() => import("@/components/tools/spatial-8d").then((m) => ({ default: m.Spatial8D })));
-const EqualizerTool = lazy(() => import("@/components/tools/equalizer-tool").then((m) => ({ default: m.EqualizerTool })));
-const ReverseAudio = lazy(() => import("@/components/tools/reverse-audio").then((m) => ({ default: m.ReverseAudio })));
-const StereoPanner = lazy(() => import("@/components/tools/stereo-panner").then((m) => ({ default: m.StereoPanner })));
-const VolumeChanger = lazy(() => import("@/components/tools/volume-changer").then((m) => ({ default: m.VolumeChanger })));
-const RingtoneMaker = lazy(() => import("@/components/tools/ringtone-maker").then((m) => ({ default: m.RingtoneMaker })));
 const ImageToPdf = lazy(() => import("@/components/tools/image-to-pdf").then((m) => ({ default: m.ImageToPdf })));
 const TextToPdf = lazy(() => import("@/components/tools/text-to-pdf").then((m) => ({ default: m.TextToPdf })));
 const LockPdf = lazy(() => import("@/components/tools/lock-pdf").then((m) => ({ default: m.LockPdf })));
@@ -69,7 +61,6 @@ const StudioRecorder = lazy(() => import("@/components/tools/studio-recorder").t
 const QrStudio = lazy(() => import("@/components/tools/qr-studio").then((m) => ({ default: m.QrStudio })));
 const KeyboardDeckTool = lazy(() => import("@/components/tools/keyboard-deck-manager").then((m) => ({ default: m.KeyboardDeckManager })));
 const UnifiedAudioStudio = lazy(() => import("@/components/audio/UnifiedAudioStudio").then((m) => ({ default: m.UnifiedAudioStudio })));
-const AudioEffectsPanel = lazy(() => import("@/components/audio/AudioEffectsPanel").then((m) => ({ default: m.AudioEffectsPanel })));
 const MacroStudioView = lazy(() => import("@/components/macros/MacroStudioView").then((m) => ({ default: m.MacroStudioView })));
 const YouTubeDownloader = lazy(() => import("@/components/tools/youtube-downloader").then((m) => ({ default: m.YouTubeDownloader })));
 
@@ -179,6 +170,7 @@ function ToolView({ toolId, hideHeader = true }: { toolId: string; hideHeader?: 
           This module ships in a later phase of the build sequence.
         </p>
         <button
+          type="button"
           onClick={resetNav}
           className="mt-2 min-h-11 rounded-xl border border-border/70 bg-card/50 px-5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground hover:border-primary/40 hover:text-foreground"
         >
@@ -325,89 +317,105 @@ export function AppShell() {
   ];
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col lg:h-screen lg:overflow-hidden">
-      <AuroraBackground />
-      <TopBar />
-      <AskOmni />
+    <>
+      <a href="#main-content" className="zeno-skip-link">
+        Skip to main content
+      </a>
 
-      <div className="flex flex-1 w-full min-h-0 lg:overflow-hidden">
-        <DesktopSidebar />
+      <div id="zeno-app-root" className="relative flex min-h-[100dvh] flex-col lg:h-screen lg:overflow-hidden">
+        <AuroraBackground />
+        <TopBar />
+        <Suspense fallback={null}>
+          <AskOmni />
+        </Suspense>
 
-        <div className="flex flex-1 flex-col min-w-0 min-h-0 lg:h-full lg:overflow-y-auto scrollbar-thin scrollbar-thumb-border">
-          <WorkstationRibbon />
+        <div className="flex flex-1 w-full min-h-0 lg:overflow-hidden">
+          <DesktopSidebar />
 
-          <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-4 sm:px-6 sm:py-8 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
-            {view === "auth-gateway" ? (
-              <ToolShell toolId="auth-gateway">
-                <AuthGateway />
-              </ToolShell>
-            ) : (
-              <AuthGuard>
-                <div className="relative flex-1 flex flex-col w-full min-h-0">
-                  {/* Recessed Background Bento Hub Parallax Layer (Compositor-pure, zero blur-thrashing) */}
-                  <motion.div
-                    animate={
-                      isToolActive
-                        ? { scale: 0.94, opacity: 0.32 }
-                        : { scale: 1, opacity: 1 }
-                    }
-                    transition={HUB_PARALLAX_SPRING}
-                    style={{
-                      ...GPU_ACCELERATED_STYLE,
-                      pointerEvents: isToolActive ? "none" : "auto",
-                      transformOrigin: "center top",
-                    }}
-                    className="flex-1 w-full"
-                  >
-                    <DashboardView activeOrLastToolId={isToolActive ? view : lastAnimatedToolId} />
-                  </motion.div>
+          <div className="flex flex-1 flex-col min-w-0 min-h-0 lg:h-full lg:overflow-y-auto scrollbar-thin scrollbar-thumb-border">
+            <WorkstationRibbon />
 
-                  {/* 120fps Shared FLIP Tool Launch Shell */}
-                  <ToolLaunchShell
-                    toolId={isToolActive ? view : null}
-                    title={currentToolMeta?.name ?? (view ? view.toUpperCase() : "")}
-                    subtitle={currentToolMeta?.description}
-                    icon={
-                      currentToolMeta ? (
-                        <currentToolMeta.icon className="h-5 w-5 text-primary" strokeWidth={1.75} />
-                      ) : undefined
-                    }
-                    onClose={() => reset()}
-                  >
-                    <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
-                      <ToolErrorBoundary toolId={view}>
-                        <ToolView toolId={view} hideHeader={true} />
-                      </ToolErrorBoundary>
-                    </div>
-                  </ToolLaunchShell>
-                </div>
-              </AuthGuard>
-            )}
-          </main>
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-4 sm:px-6 sm:py-8 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 focus:outline-none"
+            >
+              {view === "auth-gateway" ? (
+                <ToolShell toolId="auth-gateway">
+                  <AuthGateway />
+                </ToolShell>
+              ) : (
+                <AuthGuard>
+                  <div className="relative flex-1 flex flex-col w-full min-h-0">
+                    {/* Recessed Background Bento Hub Parallax Layer (Compositor-pure, zero blur-thrashing) */}
+                    <motion.div
+                      animate={
+                        isToolActive
+                          ? { scale: 0.94, opacity: 0.32 }
+                          : { scale: 1, opacity: 1 }
+                      }
+                      transition={HUB_PARALLAX_SPRING}
+                      style={{
+                        ...GPU_ACCELERATED_STYLE,
+                        pointerEvents: isToolActive ? "none" : "auto",
+                        transformOrigin: "center top",
+                      }}
+                      className="flex-1 w-full"
+                    >
+                      <DashboardView activeOrLastToolId={isToolActive ? view : lastAnimatedToolId} />
+                    </motion.div>
 
-          {/* Desktop Footer inside middle scroll container */}
-          <div className="hidden lg:block">
+                    {/* 120fps Shared FLIP Tool Launch Shell */}
+                    <ToolLaunchShell
+                      toolId={isToolActive ? view : null}
+                      title={currentToolMeta?.name ?? (view ? view.toUpperCase() : "")}
+                      subtitle={currentToolMeta?.description}
+                      icon={
+                        currentToolMeta ? (
+                          <currentToolMeta.icon className="h-5 w-5 text-primary" strokeWidth={1.75} />
+                        ) : undefined
+                      }
+                      onClose={() => reset()}
+                    >
+                      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
+                        <ToolErrorBoundary toolId={view}>
+                          <ToolView toolId={view} hideHeader={true} />
+                        </ToolErrorBoundary>
+                      </div>
+                    </ToolLaunchShell>
+                  </div>
+                </AuthGuard>
+              )}
+            </main>
+
+            {/* Desktop Footer inside middle scroll container */}
+            <div className="hidden lg:block">
+              <AppFooter />
+            </div>
+          </div>
+
+          <DesktopInspector />
+        </div>
+
+        {!isAiOpen && !isLoginScreen && view === "dashboard" && <FloatingToolbar actions={floatingActions} />}
+        {!isLoginScreen && <StickyMobileCta />}
+        <BackConfirmDialog />
+        <Suspense fallback={null}>
+          <SaveResultModal />
+        </Suspense>
+        <Suspense fallback={null}>
+          <WhatsNewModal />
+        </Suspense>
+        {!isLoginScreen && <PermissionGate />}
+
+        {/* Mobile Footer outside workstation columns */}
+        {!isLoginScreen && (
+          <div className="lg:hidden">
             <AppFooter />
           </div>
-        </div>
-
-        <DesktopInspector />
+        )}
       </div>
-
-      {!isAiOpen && !isLoginScreen && view === "dashboard" && <FloatingToolbar actions={floatingActions} />}
-      {!isLoginScreen && <StickyMobileCta />}
-      <BackConfirmDialog />
-      <SaveResultModal />
-      <WhatsNewModal />
-      {!isLoginScreen && <PermissionGate />}
-
-      {/* Mobile Footer outside workstation columns */}
-      {!isLoginScreen && (
-        <div className="lg:hidden">
-          <AppFooter />
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 

@@ -9,7 +9,12 @@ import { extractFacebookMedia } from "@/lib/media/extractors/facebook";
 import { extractVimeoMedia } from "@/lib/media/extractors/vimeo";
 import { extractPinterestMedia } from "@/lib/media/extractors/pinterest";
 import { detectPlatform } from "@/lib/media/detector";
-import { canonicalizeYouTubeUrl } from "@/lib/media/stream-security";
+import {
+  canonicalizeYouTubeUrl,
+  getMediaUpstreamReferer,
+  isAllowedStreamHost,
+  isYouTubeUrl,
+} from "@/lib/media/stream-security";
 import type { UniversalQualityOption } from "@/lib/media/types";
 import fs from "fs";
 
@@ -89,7 +94,7 @@ async function handleDownload(rawUrl: string, quality = "best", format?: string,
 
   // 2. Resilient Serverless Fallback: Stream directly using TypeScript extractors
   try {
-    const isYouTube = url.includes("youtube.com") || url.includes("youtu.be") || /^[0-9A-Za-z_-]{11}$/.test(url);
+    const isYouTube = isYouTubeUrl(url);
     if (isYouTube) {
       const info = await resolveYouTubeVideo(url, clientIp);
       if (info.isCloudRestricted) {
@@ -109,7 +114,7 @@ async function handleDownload(rawUrl: string, quality = "best", format?: string,
 
       const streamUrl = chosen?.videoFormat?.url || chosen?.audioFormat?.url;
       if (streamUrl && !streamUrl.includes("youtube-nocookie.com/embed")) {
-        const candidateUrls = buildCandidateUrls(streamUrl);
+        const candidateUrls = buildCandidateUrls(streamUrl).filter((c) => isAllowedStreamHost(c));
         let upstream: Response | null = null;
 
         for (const cand of candidateUrls.slice(0, 3)) {
@@ -247,26 +252,21 @@ async function handleDownload(rawUrl: string, quality = "best", format?: string,
         qualities[0];
 
       if (chosen?.downloadUrl) {
+        if (!isAllowedStreamHost(chosen.downloadUrl)) {
+          return NextResponse.json(
+            { error: "Forbidden: upstream extractor returned an untrusted stream host." },
+            { status: 403, headers: corsHeaders },
+          );
+        }
+
         const upstreamHeaders: Record<string, string> = {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
           Accept: "*/*",
         };
-        const dlUrl = chosen.downloadUrl;
-        if (dlUrl.includes("tiktok") || dlUrl.includes("byteoversea") || dlUrl.includes("ibytedtos")) {
-          upstreamHeaders["Referer"] = "https://www.tiktok.com/";
-        } else if (dlUrl.includes("twimg.com") || dlUrl.includes("twitter.com") || dlUrl.includes("x.com")) {
-          upstreamHeaders["Referer"] = "https://twitter.com/";
-        } else if (dlUrl.includes("instagram.com") || dlUrl.includes("cdninstagram.com")) {
-          upstreamHeaders["Referer"] = "https://www.instagram.com/";
-        } else if (dlUrl.includes("redd.it") || dlUrl.includes("reddit.com")) {
-          upstreamHeaders["Referer"] = "https://www.reddit.com/";
-        } else if (dlUrl.includes("facebook.com") || dlUrl.includes("fbcdn.net") || dlUrl.includes("fbsbx.com")) {
-          upstreamHeaders["Referer"] = "https://www.facebook.com/";
-        } else if (dlUrl.includes("vimeo.com") || dlUrl.includes("vimeocdn.com")) {
-          upstreamHeaders["Referer"] = "https://vimeo.com/";
-        } else if (dlUrl.includes("pinterest.com") || dlUrl.includes("pinimg.com")) {
-          upstreamHeaders["Referer"] = "https://www.pinterest.com/";
+        const upstreamReferer = getMediaUpstreamReferer(chosen.downloadUrl);
+        if (upstreamReferer) {
+          upstreamHeaders["Referer"] = upstreamReferer;
         }
 
         const upstream = await fetch(chosen.downloadUrl, {

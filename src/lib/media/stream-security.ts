@@ -266,3 +266,65 @@ export function isAllowedStreamHost(urlStr: string): boolean {
     return false;
   }
 }
+
+function hostMatchesDomain(hostname: string, domains: readonly string[]): boolean {
+  return domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
+}
+
+/**
+ * Strictly determines whether an arbitrary string targets an official YouTube domain or ID.
+ */
+export function isYouTubeUrl(input: string): boolean {
+  if (!input || typeof input !== "string") return false;
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  if (extractCanonicalYouTubeId(trimmed)) return true;
+
+  try {
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const host = new URL(withProtocol).hostname.toLowerCase().replace(/\.+$/, "");
+    return YOUTUBE_ALLOWED_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Maps an upstream media URL to its appropriate Referer header using strict parsed hostname checks.
+ */
+export function getMediaUpstreamReferer(urlStr: string): string | null {
+  try {
+    const host = new URL(urlStr).hostname.toLowerCase().replace(/\.+$/, "");
+    if (!host) return null;
+    if (hostMatchesDomain(host, ["tiktok.com", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokv.com", "byteoversea.com", "ibytedtos.com", "tikwm.com"])) {
+      return "https://www.tiktok.com/";
+    }
+    if (hostMatchesDomain(host, ["youtube.com", "youtube-nocookie.com", "youtu.be", "ytimg.com", "ggpht.com"])) {
+      return "https://www.youtube.com/";
+    }
+    if (hostMatchesDomain(host, ["twimg.com", "twitter.com", "x.com", "vxtwitter.com", "fxtwitter.com"])) {
+      return "https://twitter.com/";
+    }
+    if (hostMatchesDomain(host, ["instagram.com", "cdninstagram.com"])) {
+      return "https://www.instagram.com/";
+    }
+    if (hostMatchesDomain(host, ["redd.it", "reddit.com", "redditmedia.com"])) {
+      return "https://www.reddit.com/";
+    }
+    if (hostMatchesDomain(host, ["facebook.com", "fbcdn.net", "fbsbx.com"])) {
+      return "https://www.facebook.com/";
+    }
+    if (hostMatchesDomain(host, ["vimeo.com", "vimeocdn.com"])) {
+      return "https://vimeo.com/";
+    }
+    if (hostMatchesDomain(host, ["pinterest.com", "pinimg.com"])) {
+      return "https://www.pinterest.com/";
+    }
+    if (hostMatchesDomain(host, ["sndcdn.com", "soundcloud.com"])) {
+      return "https://soundcloud.com/";
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

@@ -80,6 +80,8 @@ const ToolCard = memo(function ToolCard({
         }
       }}
       className={`panel-hud group relative flex min-h-11 flex-col justify-between text-left shadow-tactile transition-all duration-200 min-w-0 ${
+        index >= 6 ? "tool-card-deferred " : ""
+      }${
         isMatrixView
           ? "p-2.5 xs:p-3 sm:p-3.5 md:p-4 gap-1.5 sm:gap-2.5 min-h-[120px] xs:min-h-[128px] sm:min-h-11"
           : "p-3.5 sm:p-4 gap-3"

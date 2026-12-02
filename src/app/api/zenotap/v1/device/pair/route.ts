@@ -9,12 +9,21 @@ export async function OPTIONS() {
 
 // GET: Poll pairing code status (Called by desktop session)
 export async function GET(req: NextRequest) {
+  const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+  const pollLimit = zenoTapSecurity.checkRateLimit(`pair-poll:${clientIp}`, 30, 60_000);
+  if (!pollLimit.allowed) {
+    return zenoTapResponse(
+      { error: "Too many pairing status checks. Please back off." },
+      { status: 429, headers: { "Retry-After": "15" } },
+    );
+  }
+
   const linkId = req.nextUrl.searchParams.get("linkId") || "";
   const pairCode = req.nextUrl.searchParams.get("pairCode") || "";
   const query = linkId || pairCode;
 
-  if (!query) {
-    return zenoTapResponse({ error: "Missing linkId or pairCode" }, { status: 400 });
+  if (!query || query.length > 64) {
+    return zenoTapResponse({ error: "Missing or invalid linkId or pairCode" }, { status: 400 });
   }
 
   const status = zenoTapDb.checkPairStatus(query);
@@ -41,8 +50,8 @@ export async function POST(req: NextRequest) {
     return zenoTapResponse({ error: "Authentication required" }, { status: 401 });
   }
 
-  // Generate 6-digit pairing code (100000 - 999999)
-  const pairCode = Math.floor(100000 + Math.random() * 900000).toString();
+  // Cryptographically random 6-digit pairing code (100000 - 999999)
+  const pairCode = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
   const linkId = zenoTapDb.createPairCode(user.userId, pairCode, expiresAt);

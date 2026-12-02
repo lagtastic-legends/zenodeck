@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import { X } from "lucide-react";
@@ -44,6 +44,22 @@ const SIZE_CLASSES: Record<ZenoModalSize, string> = {
   full: "sm:max-w-4xl",
 };
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const activeModalStack: string[] = [];
+
+function syncBackgroundInert(locked: boolean) {
+  if (typeof document === "undefined") return;
+  const appRoot = document.getElementById("zeno-app-root");
+  if (!appRoot) return;
+  if (locked) {
+    appRoot.setAttribute("inert", "");
+  } else {
+    appRoot.removeAttribute("inert");
+  }
+}
+
 export function ZenoModal({
   isOpen,
   onClose,
@@ -65,6 +81,15 @@ export function ZenoModal({
   const [isMobile, setIsMobile] = useState(false);
   const haptics = useHaptics();
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const headingId = useId();
+  const subtitleId = useId();
+  const instanceId = useId();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     setMounted(true);
@@ -76,33 +101,92 @@ export function ZenoModal({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // Body scroll lock & haptic notification on open
+  // Ref-counted background inert, tactile pulse, initial focus & focus restoration
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      haptics.impact("light");
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen, haptics]);
+    if (!isOpen) return;
 
-  // Back button & Escape key integration
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (!activeModalStack.includes(instanceId)) {
+      activeModalStack.push(instanceId);
+    }
+    syncBackgroundInert(true);
+    void haptics.impact("light");
+
+    const focusTimer = requestAnimationFrame(() => {
+      const container = modalRef.current;
+      if (!container) return;
+      const autoFocusEl = container.querySelector<HTMLElement>("[autofocus]");
+      const firstFocusable = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      const target = autoFocusEl || firstFocusable || container;
+      if (target && !container.contains(document.activeElement)) {
+        target.focus({ preventScroll: true });
+      }
+    });
+
+    return () => {
+      cancelAnimationFrame(focusTimer);
+      const idx = activeModalStack.indexOf(instanceId);
+      if (idx !== -1) {
+        activeModalStack.splice(idx, 1);
+      }
+      if (activeModalStack.length === 0) {
+        syncBackgroundInert(false);
+      }
+      const prevEl = previousFocusRef.current;
+      if (prevEl && prevEl.isConnected) {
+        requestAnimationFrame(() => {
+          prevEl.focus({ preventScroll: true });
+        });
+      }
+    };
+  }, [isOpen, instanceId, haptics]);
+
+  // Topmost modal Escape dismissal, focus trapping, and Android back button stack
   useEffect(() => {
     if (!isOpen) return;
 
     const unregisterBack = useNavStore.getState().registerOverlay(overlayId, () => {
-      haptics.impact("light");
-      onClose();
+      void haptics.impact("light");
+      onCloseRef.current();
       return true;
     });
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (activeModalStack[activeModalStack.length - 1] !== instanceId) {
+        return;
+      }
+
       if (e.key === "Escape") {
-        haptics.impact("light");
-        onClose();
+        e.preventDefault();
+        void haptics.impact("light");
+        onCloseRef.current();
+        return;
+      }
+
+      if (e.key === "Tab" && modalRef.current) {
+        const focusables = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+
+        if (focusables.length === 0) {
+          e.preventDefault();
+          modalRef.current.focus({ preventScroll: true });
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !modalRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !modalRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -111,23 +195,23 @@ export function ZenoModal({
       unregisterBack();
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, onClose, overlayId, haptics]);
+  }, [isOpen, overlayId, instanceId, haptics]);
 
   const handleDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
+    info: PanInfo,
   ) => {
     if (info.offset.y > 100 || info.velocity.y > 400) {
-      haptics.impact("medium");
-      onClose();
+      void haptics.impact("medium");
+      onCloseRef.current();
     }
   };
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (preventBackdropClose) return;
     if (e.target === e.currentTarget) {
-      haptics.impact("light");
-      onClose();
+      void haptics.impact("light");
+      onCloseRef.current();
     }
   };
 
@@ -139,21 +223,25 @@ export function ZenoModal({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby={headingId}
+          aria-describedby={subtitle ? subtitleId : undefined}
           onClick={handleBackdropClick}
-          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pointer-events-auto"
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] overflow-hidden overscroll-contain pointer-events-auto"
         >
-          {/* Backdrop with ambient blur and theme-adaptive darkening */}
+          {/* Backdrop with ambient blur, theme-adaptive darkening, and scroll containment */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute inset-0 bg-background/80 dark:bg-black/85 backdrop-blur-md"
+            onClick={handleBackdropClick}
+            className="absolute inset-0 bg-background/80 dark:bg-black/85 backdrop-blur-md overflow-hidden overscroll-contain"
           />
 
           {/* Modal Container: Bottom sheet on mobile (<640px), Floating HUD on tablet/desktop (>=640px) */}
           <motion.div
             ref={modalRef}
+            tabIndex={-1}
             drag={isMobile ? "y" : false}
             dragConstraints={{ top: 0 }}
             dragElastic={{ top: 0, bottom: 0.5 }}
@@ -162,7 +250,7 @@ export function ZenoModal({
             animate={isMobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
             exit={isMobile ? { y: "100%" } : { opacity: 0, scale: 0.94, y: 10 }}
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className={`relative flex flex-col w-full ${effectiveMaxWidth} max-h-[92dvh] sm:max-h-[86dvh] rounded-t-3xl sm:rounded-2xl border-t sm:border border-border/80 bg-card/95 text-foreground backdrop-blur-2xl shadow-2xl overflow-hidden`}
+            className={`relative flex flex-col w-full ${effectiveMaxWidth} max-h-[92dvh] sm:max-h-[86dvh] rounded-t-3xl sm:rounded-2xl border-t sm:border border-border/80 bg-card/95 text-foreground backdrop-blur-2xl shadow-2xl overflow-hidden overscroll-contain focus:outline-none`}
           >
             {/* Top Drag Indicator Pill (Mobile only) */}
             <div className="flex sm:hidden justify-center pt-3 pb-1 shrink-0 cursor-grab active:cursor-grabbing">
@@ -179,7 +267,10 @@ export function ZenoModal({
                 )}
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-display text-sm sm:text-base font-bold text-foreground tracking-wide truncate">
+                    <h3
+                      id={headingId}
+                      className="font-display text-sm sm:text-base font-bold text-foreground tracking-wide truncate"
+                    >
                       {title}
                     </h3>
                     {badge && (
@@ -199,7 +290,10 @@ export function ZenoModal({
                     )}
                   </div>
                   {subtitle && (
-                    <div className="font-mono text-[11px] text-muted-foreground truncate">
+                    <div
+                      id={subtitleId}
+                      className="font-mono text-[11px] text-muted-foreground truncate"
+                    >
                       {subtitle}
                     </div>
                   )}
@@ -210,8 +304,8 @@ export function ZenoModal({
                 <button
                   type="button"
                   onClick={() => {
-                    haptics.impact("light");
-                    onClose();
+                    void haptics.impact("light");
+                    onCloseRef.current();
                   }}
                   aria-label="Close dialog"
                   className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-secondary/50 text-muted-foreground transition-all hover:bg-secondary hover:text-foreground active:scale-95 cursor-pointer"
@@ -236,6 +330,6 @@ export function ZenoModal({
         </div>
       )}
     </AnimatePresence>,
-    document.body
+    document.body,
   );
 }

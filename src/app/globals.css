@@ -810,9 +810,61 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-organic {
-    animation: none;
+  .skeleton-organic,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. ACCESSIBILITY, FOCUS VISIBILITY & DEFERRED OFF-SCREEN RENDERING */
+/* ------------------------------------------------------------------ */
+
+.zeno-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 200;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--ring);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-elevation-2);
+  transition: top 120ms ease;
+}
+
+.zeno-skip-link:focus-visible {
+  top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Accessible keyboard focus rings across all themes (excluding text inputs using custom ring classes) */
+:where(a:any-link, button, [role="button"], summary, [role="switch"], select):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Native <dialog> modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Defer layout/paint for strictly below-the-fold dashboard tiles */
+.tool-card-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 136px;
 }
 
 /* ------------------------------------------------------------------ */

@@ -79,10 +79,17 @@ const eslintConfig = [
     rules: {
       // TypeScript rules
       "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "off",
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+        },
+      ],
       "@typescript-eslint/no-non-null-assertion": "off",
       "@typescript-eslint/ban-ts-comment": "off",
-      "@typescript-eslint/prefer-as-const": "off",
+      "@typescript-eslint/prefer-as-const": "warn",
       "@typescript-eslint/no-unused-disable-directive": "off",
 
       // React Compiler & heavy analysis rules (causes 4GB OOM in large projects)
@@ -101,7 +108,7 @@ const eslintConfig = [
       "react-compiler/react-compiler": "off",
 
       // Standard React rules
-      "react-hooks/exhaustive-deps": "off",
+      "react-hooks/exhaustive-deps": "warn",
       "react-hooks/purity": "off",
       "react-hooks/set-state-in-effect": "off",
       "react/no-unescaped-entities": "off",
@@ -111,23 +118,23 @@ const eslintConfig = [
       // Next.js & A11y rules
       "@next/next/no-img-element": "off",
       "@next/next/no-html-link-for-pages": "off",
-      "jsx-a11y/alt-text": "off",
+      "jsx-a11y/alt-text": "error",
       "import/no-anonymous-default-export": "off",
 
-      // General JavaScript rules
-      "prefer-const": "off",
+      // General JavaScript safety rules
+      "prefer-const": "warn",
       "no-unused-vars": "off",
       "no-console": "off",
-      "no-debugger": "off",
+      "no-debugger": "error",
       "no-empty": "off",
-      "no-irregular-whitespace": "off",
+      "no-irregular-whitespace": "warn",
       "no-case-declarations": "off",
-      "no-fallthrough": "off",
+      "no-fallthrough": "error",
       "no-mixed-spaces-and-tabs": "off",
-      "no-redeclare": "off",
+      "no-redeclare": "error",
       "no-undef": "off",
-      "no-unreachable": "off",
-      "no-useless-escape": "off",
+      "no-unreachable": "error",
+      "no-useless-escape": "warn",
     },
   },
 ];

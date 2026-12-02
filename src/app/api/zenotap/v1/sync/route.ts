@@ -32,12 +32,21 @@ export async function GET(req: NextRequest) {
   // 3. Fetch user's deck items
   const items = zenoTapDb.getUserDeck(link.userId);
 
-  // Return absolute or relative URLs suitable for Android download
-  const host = req.headers.get("host") || "localhost:3000";
-  const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
-  const protocol = req.headers.get("x-forwarded-proto") || (isLocal ? "http" : "https");
-  const envBase = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
-  const baseUrl = envBase || `${protocol}://${host}`;
+  // Return absolute URLs suitable for Android download from verified base origin
+  const envBase = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
+  let baseUrl = envBase || "https://omni-tool-two.vercel.app";
+  if (!envBase) {
+    try {
+      const reqUrl = new URL(req.url);
+      const hostname = reqUrl.hostname.toLowerCase();
+      const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+      if (isLoopback || hostname === "omni-tool-two.vercel.app") {
+        baseUrl = reqUrl.origin;
+      }
+    } catch {
+      // fall back to default verified origin
+    }
+  }
 
   const payload = items.map((item) => ({
     id: item.id,

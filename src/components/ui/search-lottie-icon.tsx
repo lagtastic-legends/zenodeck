@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import type { AnimationItem } from "lottie-web";
-import searchAnimationData from "@/lib/animations/search-lottie.json";
 
 export interface SearchLottieIconProps {
   className?: string;
@@ -26,38 +26,53 @@ export function SearchLottieIcon({
   const containerRef = useRef<HTMLDivElement>(null);
   const animRef = useRef<AnimationItem | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [wantsAnimation, setWantsAnimation] = useState(Boolean(autoplay || loop));
 
   useEffect(() => {
+    if (isHovered || isOpen || autoplay || loop) {
+      setWantsAnimation(true);
+    }
+  }, [isHovered, isOpen, autoplay, loop]);
+
+  useEffect(() => {
+    if (!wantsAnimation) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
     let anim: AnimationItem | null = null;
     let isMounted = true;
 
     async function loadLottie() {
-      if (!containerRef.current) return;
+      if (!containerRef.current || animRef.current) return;
       try {
-        const lottieModule = await import("lottie-web");
+        const [lottieModule, dataModule] = await Promise.all([
+          import("lottie-web"),
+          import("@/lib/animations/search-lottie.json"),
+        ]);
         const lottie = lottieModule.default || lottieModule;
+        const animationData = dataModule.default || dataModule;
         if (!isMounted || !containerRef.current) return;
-
-        if (animRef.current) {
-          animRef.current.destroy();
-        }
 
         anim = lottie.loadAnimation({
           container: containerRef.current,
           renderer: "svg",
-          loop: loop,
-          autoplay: autoplay,
-          animationData: searchAnimationData,
+          loop,
+          autoplay: Boolean(autoplay || isHovered || isOpen),
+          animationData,
         });
 
         animRef.current = anim;
         setIsLoaded(true);
 
-        if (!autoplay) {
+        if (!autoplay && !isHovered && !isOpen) {
           anim.goToAndStop(0, true);
         }
-      } catch (err) {
-        console.error("Failed to load Lottie search animation:", err);
+      } catch {
+        // Fall back silently to static Lucide <Search /> icon
       }
     }
 
@@ -67,11 +82,12 @@ export function SearchLottieIcon({
       isMounted = false;
       if (anim) {
         anim.destroy();
+        animRef.current = null;
+        setIsLoaded(false);
       }
     };
-  }, [loop, autoplay]);
+  }, [wantsAnimation, loop, autoplay, isHovered, isOpen]);
 
-  // Respond to hover state from props
   useEffect(() => {
     if (!animRef.current || !isLoaded) return;
     if (isHovered) {
@@ -84,7 +100,6 @@ export function SearchLottieIcon({
     }
   }, [isHovered, isLoaded, loop, isOpen]);
 
-  // Respond to modal open/close state
   useEffect(() => {
     if (!animRef.current || !isLoaded) return;
     if (isOpen) {
@@ -97,6 +112,7 @@ export function SearchLottieIcon({
   }, [isOpen, isLoaded, isHovered, loop]);
 
   const handleMouseEnter = () => {
+    setWantsAnimation(true);
     if (animRef.current && isLoaded) {
       animRef.current.setLoop(true);
       animRef.current.setDirection(1);
@@ -117,9 +133,11 @@ export function SearchLottieIcon({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={onClick}
-      className={`inline-flex items-center justify-center shrink-0 leading-none overflow-hidden [&_svg]:size-full [&_svg]:overflow-visible [&_path]:!stroke-current [&_path]:!fill-none ${className}`}
+      className={`relative inline-flex items-center justify-center shrink-0 leading-none overflow-hidden [&_svg]:size-full [&_svg]:overflow-visible [&_path]:!stroke-current [&_path]:!fill-none ${className}`}
       style={size ? { width: size, height: size } : undefined}
       aria-hidden="true"
-    />
+    >
+      {!isLoaded && <Search className="size-full pointer-events-none" />}
+    </div>
   );
 }

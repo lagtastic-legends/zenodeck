@@ -18,11 +18,17 @@ import type { NextConfig } from "next";
 const COOP_COEP_HEADERS = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
 ];
 
 const isMobileExport = process.env.MOBILE_EXPORT === "1";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    optimizePackageImports: ["lucide-react", "framer-motion"],
+  },
   env: {
     NEXT_PUBLIC_MOBILE_EXPORT: process.env.MOBILE_EXPORT || "",
     NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyCgMmIHw2s_W6ldWtPmnXTi_YdehNHKzN4",

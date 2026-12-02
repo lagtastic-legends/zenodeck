@@ -8,7 +8,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Camera, Mic, Bell, HardDrive, Shield, Settings2, Image, Music, Trash2, Check, Keyboard, Sparkles, RefreshCw } from "lucide-react";
+import { Camera, Mic, Bell, HardDrive, Settings2, Image as ImageIcon, Music, Trash2, Check, Keyboard } from "lucide-react";
 import { ZenoModal } from "@/components/ui/zeno-modal";
 import { useHaptics } from "@/hooks/use-haptics";
 import {
@@ -43,7 +43,7 @@ export function PermissionGate() {
   const [categories, setCategories] = useState<PermissionCategory[]>([
     {
       id: "photos",
-      icon: <Image className="size-4.5 text-pink-400" />,
+      icon: <ImageIcon className="size-4.5 text-pink-400" />,
       title: "Photos & Videos",
       description: "Pick and import photos and videos for editing, conversion, and compression",
       status: "prompt",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 
@@ -93,18 +93,39 @@ export function useHaptics() {
     } catch {}
   }, [isNative]);
 
-  return {
-    impact,
-    notification,
-    selectionStart,
-    selectionChanged,
-    selectionEnd,
-    // Semantic aliases
-    light: useCallback(() => impact("light"), [impact]),
-    medium: useCallback(() => impact("medium"), [impact]),
-    heavy: useCallback(() => impact("heavy"), [impact]),
-    success: useCallback(() => notification("success"), [notification]),
-    error: useCallback(() => notification("error"), [notification]),
-    warning: useCallback(() => notification("warning"), [notification]),
-  };
+  const light = useCallback(() => impact("light"), [impact]);
+  const medium = useCallback(() => impact("medium"), [impact]);
+  const heavy = useCallback(() => impact("heavy"), [impact]);
+  const success = useCallback(() => notification("success"), [notification]);
+  const error = useCallback(() => notification("error"), [notification]);
+  const warning = useCallback(() => notification("warning"), [notification]);
+
+  return useMemo(
+    () => ({
+      impact,
+      notification,
+      selectionStart,
+      selectionChanged,
+      selectionEnd,
+      light,
+      medium,
+      heavy,
+      success,
+      error,
+      warning,
+    }),
+    [
+      impact,
+      notification,
+      selectionStart,
+      selectionChanged,
+      selectionEnd,
+      light,
+      medium,
+      heavy,
+      success,
+      error,
+      warning,
+    ],
+  );
 }

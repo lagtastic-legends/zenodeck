@@ -15,7 +15,7 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
 
-import { isAllowedStreamHost } from "@/lib/media/stream-security";
+import { getMediaUpstreamReferer, isAllowedStreamHost } from "@/lib/media/stream-security";
 
 function isAllowedHost(urlStr: string): boolean {
   return isAllowedStreamHost(urlStr);
@@ -65,31 +65,10 @@ async function handleStream(req: Request, isHead = false, bodyUrl?: string) {
       "Accept-Encoding": "identity",
     };
 
-    // Platform-specific Referer injection to prevent 403 Forbidden on CDNs
-    if (targetUrl.includes("tiktok") || targetUrl.includes("byteoversea") || targetUrl.includes("ibytedtos")) {
-      fetchHeaders["Referer"] = "https://www.tiktok.com/";
-    } else if (
-      targetUrl.includes("youtube.com") ||
-      targetUrl.includes("youtube-nocookie.com") ||
-      targetUrl.includes("youtu.be") ||
-      targetUrl.includes("ytimg.com") ||
-      targetUrl.includes("ggpht.com")
-    ) {
-      fetchHeaders["Referer"] = "https://www.youtube.com/";
-    } else if (targetUrl.includes("twimg.com") || targetUrl.includes("twitter.com") || targetUrl.includes("x.com")) {
-      fetchHeaders["Referer"] = "https://twitter.com/";
-    } else if (targetUrl.includes("instagram.com") || targetUrl.includes("cdninstagram.com")) {
-      fetchHeaders["Referer"] = "https://www.instagram.com/";
-    } else if (targetUrl.includes("redd.it") || targetUrl.includes("reddit.com")) {
-      fetchHeaders["Referer"] = "https://www.reddit.com/";
-    } else if (targetUrl.includes("facebook.com") || targetUrl.includes("fbcdn.net") || targetUrl.includes("fbsbx.com")) {
-      fetchHeaders["Referer"] = "https://www.facebook.com/";
-    } else if (targetUrl.includes("vimeo.com") || targetUrl.includes("vimeocdn.com")) {
-      fetchHeaders["Referer"] = "https://vimeo.com/";
-    } else if (targetUrl.includes("pinterest.com") || targetUrl.includes("pinimg.com")) {
-      fetchHeaders["Referer"] = "https://www.pinterest.com/";
-    } else if (targetUrl.includes("sndcdn.com") || targetUrl.includes("soundcloud.com")) {
-      fetchHeaders["Referer"] = "https://soundcloud.com/";
+    // Platform-specific Referer injection (strict parsed hostname check) to prevent 403 Forbidden on CDNs
+    const upstreamReferer = getMediaUpstreamReferer(targetUrl);
+    if (upstreamReferer) {
+      fetchHeaders["Referer"] = upstreamReferer;
     }
 
     const activeRange = rangeHeader || (isHead ? "bytes=0-0" : null);

@@ -7,19 +7,14 @@
  */
 
 // AudioWorkletGlobalScope declarations for strict TypeScript compilation
-interface AudioWorkletProcessor {
+declare abstract class AudioWorkletProcessor {
   readonly port: MessagePort;
-  process(
+  abstract process(
     inputs: Float32Array[][],
     outputs: Float32Array[][],
     parameters: Record<string, Float32Array>
   ): boolean;
 }
-
-declare const AudioWorkletProcessor: {
-  prototype: AudioWorkletProcessor;
-  new (): AudioWorkletProcessor;
-};
 
 declare function registerProcessor(
   name: string,
