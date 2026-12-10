@@ -18,6 +18,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   type ReactNode,
 } from "react";
 
@@ -238,7 +239,7 @@ export function SensoryProvider({
         const decodedBuffer = await ctx.decodeAudioData(arrayBuffer);
         bufferCacheRef.current.set(id, decodedBuffer);
         return decodedBuffer;
-      } catch (err) {
+      } catch {
         // Fall back to the in-memory synthetic PCM buffer
         const syntheticBuffer = generateSyntheticBuffer(ctx, id);
         bufferCacheRef.current.set(id, syntheticBuffer);
@@ -335,17 +336,20 @@ export function SensoryProvider({
     }
   }, [autoPreloadDefaultManifest, preloadManifest]);
 
-  const value: SensoryContextValue = {
-    isAudioReady,
-    isMuted,
-    masterVolume,
-    preloadSound,
-    preloadManifest,
-    playSound,
-    setMasterVolume,
-    setMuted: setIsMuted,
-    unlockAudio,
-  };
+  const value: SensoryContextValue = useMemo(
+    () => ({
+      isAudioReady,
+      isMuted,
+      masterVolume,
+      preloadSound,
+      preloadManifest,
+      playSound,
+      setMasterVolume,
+      setMuted: setIsMuted,
+      unlockAudio,
+    }),
+    [isAudioReady, isMuted, masterVolume, preloadSound, preloadManifest, playSound, unlockAudio]
+  );
 
   return (
     <SensoryContext.Provider value={value}>
@@ -354,20 +358,19 @@ export function SensoryProvider({
   );
 }
 
+const FALLBACK_SENSORY_CONTEXT: SensoryContextValue = {
+  isAudioReady: false,
+  isMuted: false,
+  masterVolume: 0.75,
+  preloadSound: async () => null,
+  preloadManifest: async () => {},
+  playSound: () => {},
+  setMasterVolume: () => {},
+  setMuted: () => {},
+  unlockAudio: async () => null,
+};
+
 export function useSensoryContext(): SensoryContextValue {
   const context = useContext(SensoryContext);
-  if (!context) {
-    return {
-      isAudioReady: false,
-      isMuted: false,
-      masterVolume: 0.75,
-      preloadSound: async () => null,
-      preloadManifest: async () => {},
-      playSound: () => {},
-      setMasterVolume: () => {},
-      setMuted: () => {},
-      unlockAudio: async () => null,
-    };
-  }
-  return context;
+  return context ?? FALLBACK_SENSORY_CONTEXT;
 }

@@ -13,7 +13,7 @@
  *   triggerSuccess, triggerError.
  */
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useSensoryContext } from "@/components/sensory/SensoryProvider";
 import { triggerHaptic, cancelHaptic } from "@/lib/sensory/haptic-patterns";
 
@@ -134,16 +134,29 @@ export function useSensoryFeedback(): SensoryFeedbackHook {
     [playSound]
   );
 
-  return {
-    triggerTap,
-    triggerToggle,
-    triggerProcessStart,
-    triggerSuccess,
-    triggerError,
-    cancelHaptics: cancelHaptic,
-    isMuted,
-    setMuted,
-    masterVolume,
-    setMasterVolume,
-  };
+  return useMemo(
+    () => ({
+      triggerTap,
+      triggerToggle,
+      triggerProcessStart,
+      triggerSuccess,
+      triggerError,
+      cancelHaptics: cancelHaptic,
+      isMuted,
+      setMuted,
+      masterVolume,
+      setMasterVolume,
+    }),
+    [
+      triggerTap,
+      triggerToggle,
+      triggerProcessStart,
+      triggerSuccess,
+      triggerError,
+      isMuted,
+      setMuted,
+      masterVolume,
+      setMasterVolume,
+    ]
+  );
 }

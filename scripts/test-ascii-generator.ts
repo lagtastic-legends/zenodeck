@@ -162,5 +162,20 @@ assert(
   "ascii/data.ts preserves leading indentation using lines() rather than stripping line 1 with .trim()"
 );
 
+const sensoryProviderSrc = fs.readFileSync(path.join(root, "src/components/sensory/SensoryProvider.tsx"), "utf-8");
+const sensoryHookSrc = fs.readFileSync(path.join(root, "src/hooks/useSensoryFeedback.ts"), "utf-8");
+assert(
+  sensoryProviderSrc.includes("useMemo(") && sensoryHookSrc.includes("useMemo("),
+  "SensoryProvider and useSensoryFeedback memoize returned objects so downstream effects never loop"
+);
+assert(
+  hookSrc.includes("sensoryRef") && hookSrc.includes("decodeDrawableSource"),
+  "useOffscreenShader stabilizes callback identity via sensoryRef and provides HTMLImageElement decode fallback"
+);
+assert(
+  uiSrc.includes("renderError"),
+  "ascii-generator.tsx exposes inline renderError feedback on decode failure"
+);
+
 console.log("\n🎉 ALL HIGH-FIDELITY ASCII GENERATOR TESTS PASSED!");
 process.exit(0);

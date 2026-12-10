@@ -52,15 +52,23 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
   >(new Map());
 
   const sensory = useSensoryFeedback();
+  const sensoryRef = useRef(sensory);
+  useEffect(() => {
+    sensoryRef.current = sensory;
+  }, [sensory]);
+
+  const isSupportedRef = useRef(true);
   const lastMilestoneRef = useRef<number>(0);
 
-  // Validate environment support
+  // Validate environment support once on mount without recreating hook callbacks
   useEffect(() => {
     if (typeof window === "undefined" || typeof Worker === "undefined") {
+      isSupportedRef.current = false;
       setIsSupported(false);
       return;
     }
     const hasOffscreen = typeof OffscreenCanvas !== "undefined";
+    isSupportedRef.current = hasOffscreen;
     setIsSupported(hasOffscreen);
   }, []);
 
@@ -71,6 +79,20 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
         new URL("../workers/visual-render.worker.ts", import.meta.url),
         { type: "module" }
       );
+
+      const failAllPending = (message: string) => {
+        setIsProcessing(false);
+        sensoryRef.current.triggerError();
+        const error = new Error(message);
+        pendingRequests.current.forEach(({ reject }) => reject(error));
+        pendingRequests.current.clear();
+        try {
+          worker.terminate();
+        } catch {}
+        if (workerRef.current === worker) {
+          workerRef.current = null;
+        }
+      };
 
       worker.onmessage = (e: MessageEvent<WorkerOutboundMessage>) => {
         const msg = e.data;
@@ -83,7 +105,7 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
           const milestone = Math.floor(msg.progress / 25) * 25;
           if (milestone > lastMilestoneRef.current && milestone < 100) {
             lastMilestoneRef.current = milestone;
-            sensory.triggerTap({ hapticOnly: true });
+            sensoryRef.current.triggerTap({ hapticOnly: true });
           }
           return;
         }
@@ -94,7 +116,7 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
             pendingRequests.current.delete(msg.id);
             setIsProcessing(false);
             setProgress(100);
-            sensory.triggerSuccess();
+            sensoryRef.current.triggerSuccess();
             pending.resolve({
               text: msg.asciiText,
               tokens: msg.tokens,
@@ -111,7 +133,7 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
             pendingRequests.current.delete(msg.id);
             setIsProcessing(false);
             setProgress(100);
-            sensory.triggerSuccess();
+            sensoryRef.current.triggerSuccess();
             pending.resolve(msg.blob);
           }
           return;
@@ -122,35 +144,29 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
             const pending = pendingRequests.current.get(msg.id);
             pendingRequests.current.delete(msg.id);
             setIsProcessing(false);
-            sensory.triggerError();
+            sensoryRef.current.triggerError();
             pending?.reject(new Error(msg.error));
           } else {
             setIsProcessing(false);
-            sensory.triggerError();
+            sensoryRef.current.triggerError();
           }
         }
       };
 
       worker.onerror = (err) => {
         console.error("Offscreen visual worker error:", err);
-        setIsProcessing(false);
-        sensory.triggerError();
-        const error = new Error("Offscreen visual worker failed to execute task.");
-        pendingRequests.current.forEach(({ reject }) => reject(error));
-        pendingRequests.current.clear();
-        try {
-          worker.terminate();
-        } catch {}
-        if (workerRef.current === worker) {
-          workerRef.current = null;
-        }
+        failAllPending("Offscreen visual worker failed to execute task.");
+      };
+
+      worker.onmessageerror = () => {
+        failAllPending("Offscreen visual worker received an unreadable message.");
       };
 
       workerRef.current = worker;
     }
 
     return workerRef.current;
-  }, [sensory]);
+  }, []);
 
   // Teardown worker on unmount
   useEffect(() => {
@@ -165,24 +181,71 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
   }, []);
 
   /**
-   * Helper to convert Blob to ImageBitmap
+   * Decodes a Blob or ImageBitmap into a drawable source, falling back to HTMLImageElement + canvas
+   * when createImageBitmap fails (e.g. SVG, unusual EXIF, or WebView limitations).
    */
-  const ensureBitmap = async (source: Blob | ImageBitmap): Promise<ImageBitmap> => {
-    if (source instanceof ImageBitmap) {
+  const decodeDrawableSource = async (
+    source: Blob | ImageBitmap
+  ): Promise<ImageBitmap | HTMLCanvasElement> => {
+    if (!(source instanceof Blob)) {
       return source;
     }
-    return await createImageBitmap(source);
+    if (typeof createImageBitmap === "function") {
+      try {
+        return await createImageBitmap(source);
+      } catch {
+        // Fall through to HTMLImageElement decode fallback
+      }
+    }
+
+    const objectUrl = URL.createObjectURL(source);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Failed to decode uploaded image."));
+        el.src = objectUrl;
+      });
+
+      const naturalW = img.naturalWidth || img.width || 1;
+      const naturalH = img.naturalHeight || img.height || 1;
+      const maxDim = 2048;
+      const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(naturalW * scale));
+      canvas.height = Math.max(1, Math.round(naturalH * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        throw new Error("2D Canvas context unavailable for image decode.");
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      if (typeof createImageBitmap === "function") {
+        try {
+          const bmp = await createImageBitmap(canvas);
+          canvas.width = 0;
+          canvas.height = 0;
+          return bmp;
+        } catch {
+          return canvas;
+        }
+      }
+      return canvas;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
   };
 
   /**
    * Main-thread canvas fallback when OffscreenCanvas / module Worker is unavailable.
    */
   const renderAsciiOnMainThread = useCallback(
-    (bitmap: ImageBitmap, options: AsciiOptions): AsciiResult => {
+    (drawable: ImageBitmap | HTMLCanvasElement, options: AsciiOptions): AsciiResult => {
       try {
         const { cols, rows } = getAsciiDimensions(
-          bitmap.width,
-          bitmap.height,
+          drawable.width,
+          drawable.height,
           options.columns || 80,
           options.charAspect ?? 0.5
         );
@@ -200,7 +263,7 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
         ctx.clearRect(0, 0, sampleWidth, sampleHeight);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
+        ctx.drawImage(drawable, 0, 0, sampleWidth, sampleHeight);
 
         const imgData = ctx.getImageData(0, 0, sampleWidth, sampleHeight);
         const computed = computeAsciiFromRgba({
@@ -213,9 +276,8 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
           onProgress: (pct) => setProgress(pct),
         });
 
-        setIsProcessing(false);
         setProgress(100);
-        sensory.triggerSuccess();
+        sensoryRef.current.triggerSuccess();
 
         return {
           text: computed.asciiText,
@@ -223,11 +285,20 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
           width: computed.width,
           height: computed.height,
         };
+      } catch (err) {
+        sensoryRef.current.triggerError();
+        throw err;
       } finally {
-        bitmap.close();
+        setIsProcessing(false);
+        if ("close" in drawable && typeof drawable.close === "function") {
+          drawable.close();
+        } else if (drawable instanceof HTMLCanvasElement) {
+          drawable.width = 0;
+          drawable.height = 0;
+        }
       }
     },
-    [sensory]
+    []
   );
 
   /**
@@ -235,19 +306,29 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
    */
   const renderAscii = useCallback(
     async (source: Blob | ImageBitmap, options: AsciiOptions = { columns: 80 }): Promise<AsciiResult> => {
-      const bitmap = await ensureBitmap(source);
-      const id = `ascii_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
       setIsProcessing(true);
       setProgress(0);
       lastMilestoneRef.current = 0;
-      sensory.triggerProcessStart();
 
-      const canUseWorker =
-        typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" && isSupported;
+      let drawable: ImageBitmap | HTMLCanvasElement;
+      try {
+        drawable = await decodeDrawableSource(source);
+      } catch (err) {
+        setIsProcessing(false);
+        sensoryRef.current.triggerError();
+        throw err;
+      }
 
-      if (!canUseWorker) {
-        return renderAsciiOnMainThread(bitmap, options);
+      const id = `ascii_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      sensoryRef.current.triggerProcessStart();
+
+      if (
+        "getContext" in drawable ||
+        typeof Worker === "undefined" ||
+        typeof OffscreenCanvas === "undefined" ||
+        !isSupportedRef.current
+      ) {
+        return renderAsciiOnMainThread(drawable, options);
       }
 
       let transferred = false;
@@ -262,28 +343,34 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
           const msg: WorkerInboundMessage = {
             type: "RENDER_ASCII",
             id,
-            bitmap,
+            bitmap: drawable,
             options,
           };
 
           // Transfer bitmap to worker to avoid memory copies
           transferred = true;
-          worker.postMessage(msg, [bitmap]);
+          worker.postMessage(msg, [drawable]);
         });
       } catch (err) {
         if (!transferred) {
           console.warn("Worker ASCII dispatch failed, using main-thread fallback:", err);
-          return renderAsciiOnMainThread(bitmap, options);
+          return renderAsciiOnMainThread(drawable, options);
         }
         if (source instanceof Blob) {
           console.warn("Worker task errored after transfer, retrying on main thread:", err);
-          const retryBitmap = await ensureBitmap(source);
-          return renderAsciiOnMainThread(retryBitmap, options);
+          try {
+            const retryDrawable = await decodeDrawableSource(source);
+            return renderAsciiOnMainThread(retryDrawable, options);
+          } catch (retryErr) {
+            setIsProcessing(false);
+            throw retryErr;
+          }
         }
+        setIsProcessing(false);
         throw err;
       }
     },
-    [getOrCreateWorker, isSupported, renderAsciiOnMainThread, sensory]
+    [getOrCreateWorker, renderAsciiOnMainThread]
   );
 
   /**
@@ -292,13 +379,16 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
   const scaleFrame = useCallback(
     async (source: Blob | ImageBitmap, options: ScaleOptions): Promise<Blob> => {
       const worker = getOrCreateWorker();
-      const bitmap = await ensureBitmap(source);
+      const drawable = await decodeDrawableSource(source);
+      if (typeof ImageBitmap === "undefined" || !(drawable instanceof ImageBitmap)) {
+        throw new Error("ImageBitmap unavailable for offscreen frame scaling.");
+      }
       const id = `scale_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
       setIsProcessing(true);
       setProgress(0);
       lastMilestoneRef.current = 0;
-      sensory.triggerProcessStart();
+      sensoryRef.current.triggerProcessStart();
 
       return new Promise<Blob>((resolve, reject) => {
         pendingRequests.current.set(id, {
@@ -309,14 +399,14 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
         const msg: WorkerInboundMessage = {
           type: "SCALE_FRAME",
           id,
-          bitmap,
+          bitmap: drawable,
           options,
         };
 
-        worker.postMessage(msg, [bitmap]);
+        worker.postMessage(msg, [drawable]);
       });
     },
-    [getOrCreateWorker, sensory]
+    [getOrCreateWorker]
   );
 
   const cancelCurrentTask = useCallback(() => {

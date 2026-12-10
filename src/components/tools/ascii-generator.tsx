@@ -218,6 +218,7 @@ export function AsciiGenerator() {
   const [asciiArt, setAsciiArt] = useState<string>("");
   const [asciiTokens, setAsciiTokens] = useState<AsciiToken[] | undefined>(undefined);
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [renderError, setRenderError] = useState<string | null>(null);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -232,10 +233,15 @@ export function AsciiGenerator() {
 
   const loadImageBlob = useCallback(
     (blob: Blob, filename?: string) => {
-      if (blob.type && !blob.type.startsWith("image/")) {
+      const hasImageExt = Boolean(
+        filename && /\.(png|jpe?g|webp|gif|bmp|svg|avif|ico|tiff?)$/i.test(filename)
+      );
+      const isGenericBinary = !blob.type || blob.type === "application/octet-stream";
+      if (!blob.type.startsWith("image/") && !(isGenericBinary && hasImageExt)) {
         toast({ title: "Invalid file", description: "Please upload an image file.", variant: "destructive" });
         return;
       }
+      setRenderError(null);
       setSourceName(deriveBaseName(filename));
       setSourceBlob(blob);
       setActiveTab("generator");
@@ -307,6 +313,7 @@ export function AsciiGenerator() {
     const seq = ++renderSeqRef.current;
 
     const timer = setTimeout(() => {
+      setRenderError(null);
       renderAscii(activeBlob, {
         columns: resolution,
         rampType,
@@ -318,6 +325,7 @@ export function AsciiGenerator() {
       })
         .then((res) => {
           if (seq !== renderSeqRef.current) return;
+          setRenderError(null);
           setAsciiArt(res.text);
           setAsciiTokens(res.tokens);
           setDimensions({ width: res.width, height: res.height });
@@ -325,9 +333,14 @@ export function AsciiGenerator() {
         .catch((err) => {
           if (seq !== renderSeqRef.current) return;
           if (err instanceof Error && /canceled/i.test(err.message)) return;
+          const msg = "Could not decode this image into ASCII. Try a PNG, JPG, or WebP photo.";
+          setAsciiArt("");
+          setAsciiTokens(undefined);
+          setDimensions({ width: 0, height: 0 });
+          setRenderError(msg);
           toast({
             title: "Render Error",
-            description: "Could not decode this image into ASCII.",
+            description: msg,
             variant: "destructive",
           });
         });
@@ -547,7 +560,11 @@ export function AsciiGenerator() {
             e.preventDefault();
             if (!isDragging) setIsDragging(true);
           }}
-          onDragLeave={() => setIsDragging(false)}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setIsDragging(false);
+            }
+          }}
           onDrop={handleDrop}
           className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
         >
@@ -873,6 +890,18 @@ export function AsciiGenerator() {
                   </pre>
                 )}
               </div>
+            ) : isProcessing || isRemovingBg ? (
+              <div className="flex-1 rounded-xl border border-border/60 bg-background/40 p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[340px] lg:min-h-[460px]">
+                <div className="flex size-12 items-center justify-center rounded-2xl border border-primary/30 bg-primary/10 text-primary animate-pulse">
+                  <Sparkles className="size-5" aria-hidden="true" />
+                </div>
+                <p className="font-display text-sm font-bold text-foreground">
+                  {isRemovingBg ? "Removing Background with AI…" : `Generating ASCII Matrix (${progress}%)…`}
+                </p>
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  Processing {sourceName} locally on device
+                </p>
+              </div>
             ) : (
               <button
                 type="button"
@@ -894,6 +923,11 @@ export function AsciiGenerator() {
                   <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">
                     Convert portraits, logos, anime, or screenshots into Detailed ASCII, 2×4 Braille HD, Shaded Blocks, or 24-bit TrueColor posters 100% locally.
                   </p>
+                  {renderError && (
+                    <p role="alert" className="pt-2 font-mono text-[11px] text-destructive font-semibold">
+                      {renderError}
+                    </p>
+                  )}
                 </div>
               </button>
             )}
