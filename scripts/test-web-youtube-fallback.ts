@@ -23,6 +23,29 @@ function assert(condition: boolean, testName: string, details?: string) {
 }
 
 async function runSuite() {
+  const originalFetch = globalThis.fetch;
+  if (process.env.CI) {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const target = String(input);
+      if (target.includes("youtube.com/oembed")) {
+        return new Response(
+          JSON.stringify({
+            title: "Speedsound - Psychedelic Demo",
+            author_name: "Speedsound",
+            thumbnail_url: "https://i.ytimg.com/vi/J0YZQNgkf9Y/hqdefault.jpg",
+            html: '<iframe src="https://www.youtube.com/embed/J0YZQNgkf9Y"></iframe>',
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response(JSON.stringify({ error: { message: "CI offline fast-fail" } }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+  }
+
+  try {
   console.log("==========================================================");
   console.log("   ZENODECK WEB YOUTUBE STREAM & CLOUD FALLBACK SUITE   ");
   console.log("==========================================================\n");
@@ -93,6 +116,9 @@ async function runSuite() {
   console.log(`PASSED:       ${passedTests}`);
   console.log(`FAILED:       ${failedTests}`);
   console.log("==========================================================");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 
   if (failedTests > 0) {
     process.exit(1);
