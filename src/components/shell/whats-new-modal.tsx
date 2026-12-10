@@ -2,21 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  Keyboard,
-  Zap,
-  Cpu,
-  Headphones,
   CheckCircle2,
   Sliders,
-  Scissors,
   Film,
   ShieldCheck,
-  Music,
-  Globe,
-  Download,
-  Layers,
   Image as ImageIcon,
-  Smartphone,
 } from "lucide-react";
 import { APP_VERSION } from "@/config/version";
 import { useNavStore } from "@/lib/navigation/nav-store";
@@ -69,7 +59,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -162,6 +152,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<ShieldCheck className="size-4.5 text-cyan-400" />}
+          title="Codebase Hardening &amp; Hygiene"
+          badge="v1.0.46 ✨"
+          description="Shared SSRF redirect guard across media streams, transactional CSPRNG pairing &amp; bounded uploads, clean hook lifecycles, fail-fast MP4 demuxing &amp; lint hygiene sweep."
+          accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+          badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
+        />
+
+        <FeatureCard
           icon={<ImageIcon className="size-4.5 text-amber-400" />}
           title="High-Fidelity ASCII Studio"
           badge="v1.0.45 ✨"
@@ -186,15 +185,6 @@ export function WhatsNewModal() {
           description="CSPRNG pairing codes &amp; upload tickets, strict origin &amp; SSRF guards, memoized haptics, deferred Lottie search, content-visibility tiles &amp; inert modal focus trapping."
           accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
           badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-        />
-
-        <FeatureCard
-          icon={<Smartphone className="size-4.5 text-sky-400" />}
-          title="iPhone &amp; iPad Profile Config"
-          badge="v1.0.42 ✨"
-          description="Customizable .mobileconfig Web Clip installer for iOS Safari: pick any quick-launch tool, custom Home Screen label, full-screen standalone launch, and IgnoreManifestScope support."
-          accentClass="bg-sky-500/15 text-sky-400 border border-sky-500/30"
-          badgeClass="bg-sky-500/15 text-sky-300 border border-sky-500/30"
         />
       </div>
     </ZenoModal>

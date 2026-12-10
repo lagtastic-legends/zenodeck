@@ -5,6 +5,23 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.46] — 2026-12-10
+
+### 🛡️ Codebase Security, Integrity & SSRF Redirect Hardening
+- **Shared Manual Redirect SSRF Guard (`src/lib/media/stream-security.ts`, `media/download/route.ts`, `youtube/stream/route.ts`)**:
+  - Extracted `fetchSafeMediaStream()` with manual up-to-4-hop `3xx` redirect traversal, per-hop `isAllowedStreamHost()` validation before following any `Location` header, redirect body stream cancellation, external `AbortSignal` propagation, and `finally { clearTimeout(timer); }` cleanup; switched both `/api/media/download` and `/api/youtube/stream` to use it.
+- **Transactional ZenoTap Pairing & Bounded Upload/Delete Confinement (`src/lib/zenotap/db.ts`, `zenotap/v1/deck/upload/route.ts`, `zenotap/v1/deck/route.ts`)**:
+  - Wrapped `createPairCode()` inside SQLite `BEGIN IMMEDIATE;` / `COMMIT;` / `ROLLBACK;` transactions using CSPRNG `link_${crypto.randomUUID()}` and `pending_${crypto.randomBytes(16).toString("hex")}` identifiers.
+  - Enforced the `50 MB` `MAX_HARD_UPLOAD_BYTES` check before single-use upload ticket consumption/buffering and verified `buffer.length <= ticketPayload.maxSizeBytes` post-buffer; confined `DELETE` file removal strictly inside `uploadRoot + path.sep` via `path.basename(target.filename)`.
+
+### 🧹 Hook Lifecycles, Fail-Fast Demuxing & ESLint Hygiene Sweep
+- **React Hook & Lifecycle Stability (`use-media-job.ts`, `ffmpeg-context.tsx`, `AskOmni.tsx`, `preset-selector-modal.tsx`, `StemMixerConsole.tsx`, `UnifiedAudioStudio.tsx`, `output-card.tsx`, `video-timeline-trimmer.tsx`, `keyboard-deck-manager.tsx`, `palette-extractor.tsx`, `watermark-remover.tsx`, `youtube-downloader.tsx`, `ZenoTapKeyboardSimulator.tsx`, `useAudioProcessor.ts`)**:
+  - Fixed unmount/stale-closure issues across all `14` `react-hooks/exhaustive-deps` sites (`0` remaining) via mount-only cleanup ref snapshots, memoized handlers, and stabilized callback refs without listener churn or unwanted WebAudio graph rebuilds.
+- **Fail-Fast MP4 Demuxing, Dead Code Removal & Lint Hygiene (`demuxer.ts`, `auth-context.tsx`, `innertube.ts`, `turbo-downloader.ts`, top 15 UI modules)**:
+  - Replaced sampleless `WasmMP4Demuxer.extractChunks()` mock Annex-B byte generation with an explicit error rejection and removed the dead `STORAGE_MOCK_USER` (`omni_mock_user`) legacy session fallback in `auth-context.tsx`.
+  - Resolved all `3` `no-useless-escape` regex warnings and all `13` `prefer-const` warnings across extractors/video/YouTube utilities, and pruned unused imports/state across the top 15 warning-heavy UI components (`280` -> `105` total warnings, `0` errors).
+  - Added `scripts/test-codebase-hardening-v2.ts` and `scripts/test-v1-0-46-release.ts` to `test:ci`.
+
 ## [1.0.45] — 2026-12-10
 
 ### 🎨 High-Fidelity ASCII Generation Studio
