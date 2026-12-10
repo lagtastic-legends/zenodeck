@@ -11,6 +11,7 @@ import { extractPinterestMedia } from "@/lib/media/extractors/pinterest";
 import { detectPlatform } from "@/lib/media/detector";
 import {
   canonicalizeYouTubeUrl,
+  fetchSafeMediaStream,
   getMediaUpstreamReferer,
   isAllowedStreamHost,
   isYouTubeUrl,
@@ -119,21 +120,18 @@ async function handleDownload(rawUrl: string, quality = "best", format?: string,
 
         for (const cand of candidateUrls.slice(0, 3)) {
           try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 6000);
             const defaultUa = "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
             const effectiveUa = chosen?.userAgent || chosen?.videoFormat?.userAgent || chosen?.audioFormat?.userAgent || defaultUa;
 
-            const res = await fetch(cand, {
+            const res = await fetchSafeMediaStream(cand, {
               headers: {
                 "User-Agent": effectiveUa,
                 Accept: "*/*",
               },
-              signal: controller.signal,
+              timeoutMs: 6000,
             });
-            clearTimeout(timer);
 
-            if (res.ok && res.body) {
+            if (res && res.ok && res.body) {
               upstream = res;
               break;
             }
@@ -269,12 +267,12 @@ async function handleDownload(rawUrl: string, quality = "best", format?: string,
           upstreamHeaders["Referer"] = upstreamReferer;
         }
 
-        const upstream = await fetch(chosen.downloadUrl, {
+        const upstream = await fetchSafeMediaStream(chosen.downloadUrl, {
           headers: upstreamHeaders,
-          signal: AbortSignal.timeout(30000),
+          timeoutMs: 30000,
         });
 
-        if (upstream.ok && upstream.body) {
+        if (upstream && upstream.ok && upstream.body) {
           const safeTitle = mediaTitle.replace(/[^\w\s.-]/g, "_").trim().slice(0, 60);
           const filename = `${safeTitle}.${chosen.ext}`;
           const mimeType = chosen.isAudioOnly

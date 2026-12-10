@@ -7,7 +7,7 @@ import { universalFetch } from "../innertube-bridge";
 import type { UniversalMediaInfo, UniversalQualityOption } from "../types";
 
 export async function extractPinterestMedia(url: string): Promise<UniversalMediaInfo> {
-  let cleanUrl = url.trim();
+  const cleanUrl = url.trim();
 
   // If short link pin.it, resolve actual destination
   if (cleanUrl.includes("pin.it")) {

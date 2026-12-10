@@ -621,7 +621,7 @@ export function optimizeJpegLossless(
 
   const sosCount = keptSegments.filter((s) => s.marker === 0xda).length;
   let candidateBytes: Uint8Array | null = null;
-  let tokenVerified = true;
+  const tokenVerified = true;
 
   if (!parsed.progressive && parsed.sofPayload && sosCount === 1) {
     const sosSeg = keptSegments.find((s) => s.marker === 0xda)!;

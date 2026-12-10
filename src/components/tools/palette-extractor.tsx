@@ -169,6 +169,7 @@ export function PaletteExtractor() {
 
   const dragDepth = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const acceptFileRef = useRef<(f: File | undefined) => void>(() => {});
 
   useEffect(() => {
     const handoff = useWorkstationStore.getState().consumeHandoffFile();
@@ -177,7 +178,7 @@ export function PaletteExtractor() {
         ? handoff.file
         : new File([handoff.file], handoff.filename, { type: handoff.mimeType });
       if (f.type.startsWith("image/")) {
-        acceptFile(f);
+        acceptFileRef.current(f);
       }
     }
   }, []);
@@ -262,6 +263,10 @@ export function PaletteExtractor() {
     setSwatches([]);
     void runExtraction(f, Number(size));
   };
+
+  useEffect(() => {
+    acceptFileRef.current = acceptFile;
+  });
 
   const changeSize = (v: string) => {
     setSize(v);

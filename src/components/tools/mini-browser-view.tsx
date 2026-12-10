@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,15 +15,9 @@ import {
   ExternalLink,
   ShieldCheck,
   Zap,
-  Film,
-  Music,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
 } from "lucide-react";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useNavStore } from "@/lib/navigation/nav-store";
-import { Capacitor } from "@capacitor/core";
 import { isNativeAndroidPlatform, ZenoMedia3 } from "@/lib/media/native-media-muxer";
 import { detectPlatform, PLATFORM_CONFIGS } from "@/lib/media/detector";
 import { extractYouTubeId } from "@/lib/youtube/innertube";

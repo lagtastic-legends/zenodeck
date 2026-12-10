@@ -94,7 +94,7 @@ export function parseTikDownResponse(payload: any, baseUrl: string): any {
 
   function resolveUrl(raw: string): string {
     if (!raw) return "";
-    let clean = raw.replace(/&amp;/g, "&").trim();
+    const clean = raw.replace(/&amp;/g, "&").trim();
     if (clean.startsWith("//")) return "https:" + clean;
     if (clean.startsWith("/")) {
       try {

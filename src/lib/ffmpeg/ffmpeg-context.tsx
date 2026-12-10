@@ -343,7 +343,7 @@ export function FFmpegEngineProvider({ children }: { children: ReactNode }) {
     setDownload(null);
     setRuntime(null);
     appendLog("system", "warn", "Engine terminated. Re-initialize when ready.");
-  }, [appendLog, engine]);
+  }, [appendLog]);
 
   const value = useMemo<FFmpegEngineContextValue>(
     () => ({

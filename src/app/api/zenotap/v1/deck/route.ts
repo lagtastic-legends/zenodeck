@@ -57,10 +57,16 @@ export async function DELETE(req: NextRequest) {
 
   const deleted = zenoTapDb.deleteDeckItem(id, user.userId);
   if (deleted) {
-    // Optionally clean up disk file
+    // Clean up local disk asset strictly inside zenotap upload directory
     try {
-      const filePath = path.join(process.cwd(), "public", "uploads", "zenotap", target.filename);
-      await fs.unlink(filePath).catch(() => {});
+      const safeName = path.basename(target.filename);
+      if (safeName && safeName !== "." && safeName !== "..") {
+        const uploadRoot = path.resolve(process.cwd(), "public", "uploads", "zenotap");
+        const filePath = path.resolve(uploadRoot, safeName);
+        if (filePath.startsWith(uploadRoot + path.sep)) {
+          await fs.unlink(filePath).catch(() => {});
+        }
+      }
     } catch {
       // Ignored
     }

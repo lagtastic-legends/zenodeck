@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Download,
   Zap,
-  Gauge,
   Film,
   Music,
   CheckCircle2,
@@ -16,21 +15,14 @@ import {
   Sparkles,
   Clipboard,
   ShieldCheck,
-  Radio,
   X,
   ListPlus,
   CheckSquare,
   Square,
   Pause,
-  PlayCircle,
   Layers,
   Subtitles,
   History,
-  FileText,
-  Trash2,
-  Search,
-  Eye,
-  FileCode,
   Scissors,
   HardDrive,
   Headphones,
@@ -48,7 +40,6 @@ import {
   type YouTubeSubtitleTrack,
 } from "@/lib/youtube/subtitles";
 import { useHistoryStore } from "@/lib/youtube/history-store";
-import { usePlayerStore } from "@/lib/youtube/player-store";
 import { YouTubeMiniPlayer } from "./youtube-mini-player";
 import { YouTubeSubtitlesView } from "./youtube-subtitles-view";
 import { YouTubeVaultView } from "./youtube-vault-view";
@@ -83,7 +74,6 @@ import {
   extractPlaylistId,
   resolveYouTubePlaylist,
   type YouTubePlaylistInfo,
-  type YouTubePlaylistItem,
 } from "@/lib/youtube/playlist";
 import {
   BatchQueueController,
@@ -93,14 +83,12 @@ import {
 import {
   detectPlatform,
   PLATFORM_CONFIGS,
-  type DetectedPlatformResult,
 } from "@/lib/media/detector";
 import { canonicalizeYouTubeUrl } from "@/lib/media/stream-security";
 import { resolveMediaUrl } from "@/lib/media/universal-resolver";
 import { downloadUniversalMedia, fetchStreamWithProgress } from "@/lib/media/downloader";
 import type {
   UniversalMediaInfo,
-  UniversalQualityOption,
   PlatformType,
 } from "@/lib/media/types";
 import { PresetSelectorModal, type PresetItem } from "@/components/ui/preset-selector-modal";
@@ -348,11 +336,8 @@ export function YouTubeDownloader({
   const [selectedSubtitleTrack, setSelectedSubtitleTrack] = useState<YouTubeSubtitleTrack | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  // History Vault & Player Store
+  // History Vault
   const historyStore = useHistoryStore();
-  const playerStore = usePlayerStore();
-  const [vaultSearchQuery, setVaultSearchQuery] = useState("");
-  const [vaultFilter, setVaultFilter] = useState<"all" | "video" | "audio" | "subtitles">("all");
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const videoPreviewRef = useRef<HTMLVideoElement | null>(null);
@@ -428,25 +413,7 @@ export function YouTubeDownloader({
   }, [isPreviewOpen]);
 
   const videoQualities = videoInfo?.qualities.filter((q) => !q.isAudioOnly) || [];
-  const audioQualities = videoInfo?.qualities.filter((q) => q.isAudioOnly) || [];
   const displayedQualities = videoQualities;
-
-  const handleTabChange = (tab: "video" | "audio") => {
-    setMediaTypeTab(tab);
-    if (!videoInfo) return;
-    if (tab === "video") {
-      if (!selectedQuality || selectedQuality.isAudioOnly) {
-        const v = videoInfo.qualities?.find((q) => !q.isAudioOnly);
-        if (v) setSelectedQuality(v);
-      }
-    } else {
-      if (!selectedQuality || !selectedQuality.isAudioOnly) {
-        const a = videoInfo.qualities?.find((q) => q.isAudioOnly);
-        if (a) setSelectedQuality(a);
-      }
-    }
-    void haptics.light();
-  };
 
   // Auto-boot FFmpeg engine when mounting this tool
   useEffect(() => {
@@ -620,7 +587,7 @@ export function YouTubeDownloader({
       if (!data && !Capacitor.isNativePlatform()) {
         const apiUrl = getYouTubeApiUrl("/api/youtube/info");
         // Primary: GET with videoId query parameter
-        let res = await fetch(`${apiUrl}?v=${encodeURIComponent(videoId)}`);
+        const res = await fetch(`${apiUrl}?v=${encodeURIComponent(videoId)}`);
         data = await res.json().catch(() => ({}));
 
         // Fallback: If GET returns static status or lacks qualities, try POST
@@ -709,8 +676,14 @@ export function YouTubeDownloader({
     }
   };
 
+  const resolveRef = useRef(handleResolve);
+  useEffect(() => {
+    resolveRef.current = handleResolve;
+  });
+
   // Listen for native Android ACTION_SEND shared URL event and auto-resolve
   useEffect(() => {
+    const handleResolve = (url: string) => resolveRef.current(url);
     const processSharedUrl = (url: string) => {
       if (!url) return;
       const cleanUrl = url.trim();
@@ -1287,12 +1260,6 @@ export function YouTubeDownloader({
     setIsBatchRunning(false);
     setBatchItems([]);
     setBatchStats(null);
-  };
-
-  const handleRetryFailedBatch = () => {
-    void haptics.light();
-    setIsBatchRunning(true);
-    batchControllerRef.current?.retryFailed();
   };
 
   // Handle Cancel

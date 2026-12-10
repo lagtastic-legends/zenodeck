@@ -185,8 +185,8 @@ export function resolveTargetDimensions(
   aspectRatio: "original" | "16:9" | "9:16" | "1:1" | "4:3",
   res: "source" | "1080p" | "720p" | "480p"
 ): { width: number; height: number } {
-  let w = sourceW || 1920;
-  let h = sourceH || 1080;
+  const w = sourceW || 1920;
+  const h = sourceH || 1080;
 
   // Base resolution target
   const maxDim = res === "1080p" ? 1080 : res === "720p" ? 720 : res === "480p" ? 480 : Math.max(w, h);
@@ -413,8 +413,8 @@ export async function buildEditorJobSpec(options: EditorJobOptions): Promise<Job
     const durationSec = trim ? trim.duration : 0;
 
     let filterComplex = "";
-    let finalVLabel = "[v_out]";
-    let finalALabel = "[a_out]";
+    const finalVLabel = "[v_out]";
+    const finalALabel = "[a_out]";
 
     if (hasOverlay) {
       const vChain = vFilters.length > 0 ? vFilters.join(",") : "null";

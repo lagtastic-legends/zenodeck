@@ -79,7 +79,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const STORAGE_ACTIVE_USER = "zenodeck_active_user";
 const STORAGE_SAVED_ACCOUNTS = "zenodeck_saved_accounts";
 const STORAGE_GUEST_SESSION = "omni_guest_session";
-const STORAGE_MOCK_USER = "omni_mock_user";
 const STORAGE_AUTO_LOGIN = "zenodeck_auto_login_enabled";
 
 export const DEFAULT_SUGGESTED_ACCOUNTS: AuthUser[] = [];
@@ -164,11 +163,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionStorage.getItem(STORAGE_ACTIVE_USER);
       if (rawUser) {
         const parsed = JSON.parse(rawUser);
-        if (parsed?.uid) return parsed;
-      }
-      const mockUserJson = sessionStorage.getItem(STORAGE_MOCK_USER);
-      if (mockUserJson) {
-        const parsed = JSON.parse(mockUserJson);
         if (parsed?.uid) return parsed;
       }
       if (

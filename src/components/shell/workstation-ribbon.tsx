@@ -9,13 +9,8 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
-  Cpu,
-  Layers,
   Sparkles,
-  Sliders,
   ChevronRight,
-  TerminalSquare,
-  ShieldCheck,
 } from "lucide-react";
 import { useNavStore } from "@/lib/navigation/nav-store";
 import { useWorkstationStore, type WorkstationLayoutMode } from "@/hooks/useWorkstationStore";

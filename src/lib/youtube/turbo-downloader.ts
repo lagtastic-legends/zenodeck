@@ -1019,7 +1019,7 @@ export async function downloadYouTubeStream({
           totalBytes: blob.size,
           activeThreads: 0,
           etaSeconds: 0,
-          statusMessage: `Audio conversion complete (${qualitySuffix.replace(/[\[\]]/g, "")})!`,
+          statusMessage: `Audio conversion complete (${qualitySuffix.replace(/[[\]]/g, "")})!`,
         });
 
         return {

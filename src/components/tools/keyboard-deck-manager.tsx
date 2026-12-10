@@ -17,14 +17,10 @@ import {
   Camera,
   ClipboardPaste,
   Sparkles,
-  Check,
   Zap,
   GripVertical,
   Pin,
-  PinOff,
   Film,
-  Image as ImageIcon,
-  ArrowRight,
   ShieldCheck,
   Sliders,
   Palette,
@@ -38,12 +34,9 @@ import {
   Repeat,
   Send,
   Link2,
-  Copy,
   Info,
   Smile,
   Layers,
-  Play,
-  Pause,
   SlidersHorizontal,
   RotateCcw,
 } from "lucide-react";
@@ -439,14 +432,13 @@ export function KeyboardDeckManager() {
   const [showScanner, setShowScanner] = useState(false);
   const [autoSync, setAutoSync] = useState(true);
   const [lastSyncedTime, setLastSyncedTime] = useState<number | null>(null);
-  const [clipboardCode, setClipboardCode] = useState<string | null>(null);
+  const [, setClipboardCode] = useState<string | null>(null);
 
   // Active Media Inspector Popover State (Stitch Hero Feature)
   const [activeInspectItem, setActiveInspectItem] = useState<CyberReactionItem>(CYBER_REACTIONS[0]);
   const [activeInspectCaption, setActiveInspectCaption] = useState<string>(CYBER_REACTIONS[0].caption);
   const [activeInspectSpeed, setActiveInspectSpeed] = useState<number>(1.0);
   const [activeInspectScrubber, setActiveInspectScrubber] = useState<number>(66);
-  const [isEditingCaption, setIsEditingCaption] = useState<boolean>(false);
   const [isCommitting, setIsCommitting] = useState<boolean>(false);
   const [isInspectorOpen, setIsInspectorOpen] = useState<boolean>(true);
   const [isStarred, setIsStarred] = useState<boolean>(true);
@@ -571,12 +563,14 @@ export function KeyboardDeckManager() {
     }
   }, []);
 
+  const handleSyncCloudRef = useRef<() => Promise<void>>(async () => {});
+
   useEffect(() => {
     void checkClipboard();
     const handleFocus = () => {
       void checkClipboard();
       if (getStoredSyncToken() && getStoredAutoSync()) {
-        void handleSyncCloud();
+        void handleSyncCloudRef.current();
       }
     };
     window.addEventListener("focus", handleFocus);
@@ -787,7 +781,7 @@ export function KeyboardDeckManager() {
     toast.success("Unpinned clipboard history cleared");
   };
 
-  const handleSyncCloud = async () => {
+  const handleSyncCloud = useCallback(async () => {
     setIsSyncing(true);
     void haptics.impact();
     const toastId = toast.loading("Syncing GIFs from ZenoTap Cloud Deck...");
@@ -814,7 +808,11 @@ export function KeyboardDeckManager() {
     } finally {
       setIsSyncing(false);
     }
-  };
+  }, [haptics, loadDeck]);
+
+  useEffect(() => {
+    handleSyncCloudRef.current = handleSyncCloud;
+  }, [handleSyncCloud]);
 
   const handlePairWithCode = async (codeToPair: string) => {
     const code = codeToPair.replace(/\s+/g, "").trim();

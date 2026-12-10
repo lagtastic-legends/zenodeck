@@ -92,8 +92,7 @@ export class WasmMP4Demuxer implements IWasmDemuxer {
     onChunk: (chunk: EncodedVideoChunk, index: number, total: number) => void
   ): Promise<number> {
     if (!this.bytes || this.samples.length === 0) {
-      // Fallback: If container has no sample table (or fragmented MP4), produce a mock stream
-      return this.generateMockChunkStream(onChunk);
+      throw new Error("MP4 sample table missing or fragmented; falling back to software engine.");
     }
 
     const total = this.samples.length;
@@ -123,32 +122,6 @@ export class WasmMP4Demuxer implements IWasmDemuxer {
     return total;
   }
 
-  /**
-   * Fallback mock chunk generator for testing / fragmented MP4s
-   */
-  private generateMockChunkStream(
-    onChunk: (chunk: EncodedVideoChunk, index: number, total: number) => void
-  ): number {
-    const total = 30; // 1 second at 30 fps
-    const fps = 30;
-    const frameDurationUs = Math.round(1_000_000 / fps);
-
-    // Minimal Annex B / AVCC NAL unit mock
-    const dummyKey = new Uint8Array([0x00, 0x00, 0x00, 0x01, 0x65, 0x88, 0x84, 0x00]);
-    const dummyDelta = new Uint8Array([0x00, 0x00, 0x00, 0x01, 0x41, 0x9a, 0x00, 0x00]);
-
-    for (let i = 0; i < total; i++) {
-      const isKey = i % 15 === 0;
-      const chunk = new EncodedVideoChunk({
-        type: isKey ? "key" : "delta",
-        timestamp: i * frameDurationUs,
-        duration: frameDurationUs,
-        data: isKey ? dummyKey : dummyDelta,
-      });
-      onChunk(chunk, i, total);
-    }
-    return total;
-  }
 
   /**
    * Traverse MP4 atoms/boxes
@@ -210,7 +183,7 @@ export class WasmMP4Demuxer implements IWasmDemuxer {
   }
 
   private parseTrak(start: number, end: number): void {
-    let offset = start;
+    const offset = start;
     let isVideo = false;
     let width = 1920;
     let height = 1080;
@@ -223,7 +196,7 @@ export class WasmMP4Demuxer implements IWasmDemuxer {
     let sampleSizes: number[] = [];
     let chunkOffsets: number[] = [];
     let samplesPerChunk: { firstChunk: number; count: number }[] = [];
-    let syncSamples = new Set<number>();
+    const syncSamples = new Set<number>();
     let timeToSample: { count: number; delta: number }[] = [];
 
     const walk = (walkStart: number, walkEnd: number) => {

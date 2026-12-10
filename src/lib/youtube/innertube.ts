@@ -160,7 +160,7 @@ export function extractYouTubeId(urlOrId: string): string | null {
   let trimmed = urlOrId.trim();
 
   // Strip trailing punctuation like : / ? &
-  trimmed = trimmed.replace(/[:\/\?&]+$/, "").trim();
+  trimmed = trimmed.replace(/[:/?&]+$/, "").trim();
 
   const canonicalId = extractCanonicalYouTubeId(canonicalizeYouTubeUrl(trimmed));
   if (canonicalId) {
@@ -204,7 +204,7 @@ export function formatBytes(bytes: number): string {
  * - In SSR / Node runtime, falls back to remote API origin.
  */
 export function getYouTubeApiUrl(path: string): string {
-  let normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
   if (typeof window !== "undefined") {
     // 1. In native mobile APK (Capacitor Android / iOS), route to remote API fallback
@@ -278,7 +278,7 @@ export async function resolveYouTubeWebFallback(
   let author = "YouTube Creator";
   let thumbnailUrl = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
   let embedHtml = "";
-  let oembedFailed = false;
+  const oembedFailed = false;
 
   try {
     const oembedRes = await universalFetch(

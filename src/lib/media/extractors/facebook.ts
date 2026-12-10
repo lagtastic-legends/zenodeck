@@ -17,7 +17,7 @@ export async function extractFacebookMedia(url: string): Promise<UniversalMediaI
   let hdUrl: string | null = null;
   let sdUrl: string | null = null;
   let title = "Facebook Video";
-  let author = "Facebook Creator";
+  const author = "Facebook Creator";
   let thumbnailUrl = "";
 
   // Strategy 1: Facebook Video Plugin Embed Scraper

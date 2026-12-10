@@ -12,11 +12,9 @@ import {
   Square,
   Maximize2,
   Minimize2,
-  RefreshCw,
-  CornerDownLeft,
 } from 'lucide-react';
 import { useAiStore } from '../store/useAiStore';
-import { streamAiResponse, generateAiResponse, type ChatMessage } from '../lib/gemini';
+import { streamAiResponse, generateAiResponse } from '../lib/gemini';
 import { useHaptics } from '@/hooks/use-haptics';
 import { AiMessageBubble } from './ai/ai-message-bubble';
 import { AiThinkingIndicator } from './ai/ai-thinking-indicator';
@@ -73,6 +71,16 @@ export default function AskOmni({ showTrigger = false }: AskOmniProps) {
     }
   }, [messages, isLoading, isStreaming, isOpen, scrollToBottom]);
 
+  const handleStop = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setStreaming(false);
+    setLoading(false);
+    haptics.light();
+  }, [setStreaming, setLoading, haptics]);
+
   // Global escape key to close or stop
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -87,17 +95,7 @@ export default function AskOmni({ showTrigger = false }: AskOmniProps) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isStreaming, setIsOpen]);
-
-  const handleStop = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
-    setStreaming(false);
-    setLoading(false);
-    haptics.light();
-  };
+  }, [isOpen, isStreaming, setIsOpen, handleStop]);
 
   const handleSendPrompt = async (promptText: string, isRetry = false) => {
     if (!promptText.trim() || isLoading || isStreaming) return;
@@ -159,7 +157,7 @@ export default function AskOmni({ showTrigger = false }: AskOmniProps) {
             updateLastMessage(fullContent);
           }
         }
-      } catch (streamErr) {
+      } catch {
         streamFailed = true;
       }
 
@@ -191,7 +189,7 @@ export default function AskOmni({ showTrigger = false }: AskOmniProps) {
           }
         }
       }
-    } catch (error: any) {
+    } catch {
       if (!controller.signal.aborted) {
         setLoading(false);
         addMessage({

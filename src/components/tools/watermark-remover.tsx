@@ -5,14 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Upload,
   Download,
-  Eraser,
   Sparkles,
   Database,
   Check,
   RefreshCw,
   Eye,
-  SlidersHorizontal,
-  ImagePlus,
   ShieldCheck,
   Scan,
   Zap,
@@ -20,7 +17,6 @@ import {
   ChevronRight,
   Crosshair,
   Wand2,
-  Maximize2,
   Hand,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -29,7 +25,6 @@ import { useWorkstationStore } from "@/hooks/useWorkstationStore";
 import { useSaveDialogStore } from "@/hooks/useSaveDialogStore";
 import { PresetSelectorModal, type PresetItem } from "@/components/ui/preset-selector-modal";
 import { cn } from "@/lib/utils";
-import { formatBytes } from "@/lib/format";
 import { useVault } from "@/lib/vault/vault-context";
 import {
   detectAiWatermark,
@@ -119,6 +114,8 @@ export function WatermarkRemover() {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
 
+  const handleFileRef = useRef<(file: File) => void>(() => {});
+
   useEffect(() => {
     const handoff = useWorkstationStore.getState().consumeHandoffFile();
     if (handoff?.file) {
@@ -126,7 +123,7 @@ export function WatermarkRemover() {
         ? handoff.file
         : new File([handoff.file], handoff.filename, { type: handoff.mimeType });
       if (f.type.startsWith("image/")) {
-        handleFile(f);
+        handleFileRef.current(f);
       }
     }
   }, []);
@@ -331,6 +328,10 @@ export function WatermarkRemover() {
     processImageCore(file, selectedZone);
   };
 
+  useEffect(() => {
+    handleFileRef.current = handleFile;
+  });
+
   const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) handleFile(file);
@@ -357,13 +358,6 @@ export function WatermarkRemover() {
     setSelectedZone(zone);
     if (imageFile) {
       processImageCore(imageFile, zone, undefined, coverage);
-    }
-  };
-
-  const handleCoverageChange = (cov: InpaintCoverage) => {
-    setCoverage(cov);
-    if (imageFile) {
-      processImageCore(imageFile, selectedZone, undefined, cov);
     }
   };
 

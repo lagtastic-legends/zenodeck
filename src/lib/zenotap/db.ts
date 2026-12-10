@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import crypto from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
 
@@ -139,27 +140,34 @@ export const zenoTapDb = {
   createPairCode(userId: string, pairCode: string, expiresAt: number): string {
     const db = getDb();
     const now = Date.now();
-    // 1. Clean up expired unconfirmed pair codes
-    db.prepare(`DELETE FROM zenotap_device_links WHERE expires_at < ? AND device_name IS NULL`).run(now);
+    const id = `link_${crypto.randomUUID()}`;
+    const tempToken = `pending_${crypto.randomBytes(16).toString("hex")}`;
 
-    // 2. Clean up any existing unconfirmed codes for this user
-    db.prepare(`DELETE FROM zenotap_device_links WHERE user_id = ? AND device_name IS NULL`).run(userId);
+    db.exec("BEGIN IMMEDIATE;");
+    try {
+      // 1. Clean up expired unconfirmed pair codes
+      db.prepare(`DELETE FROM zenotap_device_links WHERE expires_at < ? AND device_name IS NULL`).run(now);
 
-    // 3. Clean up any unconfirmed codes with this exact pair_code
-    db.prepare(`DELETE FROM zenotap_device_links WHERE pair_code = ? AND device_name IS NULL`).run(pairCode);
+      // 2. Clean up any existing unconfirmed codes for this user
+      db.prepare(`DELETE FROM zenotap_device_links WHERE user_id = ? AND device_name IS NULL`).run(userId);
 
-    // 4. Ensure no legacy confirmed row retains this pair_code
-    db.prepare(`UPDATE zenotap_device_links SET pair_code = 'consumed_' || id WHERE pair_code = ?`).run(pairCode);
+      // 3. Clean up any unconfirmed codes with this exact pair_code
+      db.prepare(`DELETE FROM zenotap_device_links WHERE pair_code = ? AND device_name IS NULL`).run(pairCode);
 
-    const stmt = db.prepare(`
-      INSERT INTO zenotap_device_links (id, user_id, pair_code, sync_token, device_name, expires_at, created_at)
-      VALUES (?, ?, ?, ?, NULL, ?, ?)
-    `);
-    const id = `link_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    // Temporary placeholder sync token until confirmed
-    const tempToken = `pending_${pairCode}_${Date.now()}`;
-    stmt.run(id, userId, pairCode, tempToken, expiresAt, now);
-    return id;
+      // 4. Ensure no legacy confirmed row retains this pair_code
+      db.prepare(`UPDATE zenotap_device_links SET pair_code = 'consumed_' || id WHERE pair_code = ?`).run(pairCode);
+
+      const stmt = db.prepare(`
+        INSERT INTO zenotap_device_links (id, user_id, pair_code, sync_token, device_name, expires_at, created_at)
+        VALUES (?, ?, ?, ?, NULL, ?, ?)
+      `);
+      stmt.run(id, userId, pairCode, tempToken, expiresAt, now);
+      db.exec("COMMIT;");
+      return id;
+    } catch (err) {
+      db.exec("ROLLBACK;");
+      throw err;
+    }
   },
 
   checkPairStatus(linkIdOrCode: string): { confirmed: boolean; deviceName?: string; expired?: boolean } | null {

@@ -9,22 +9,16 @@
 import { useState, useMemo } from "react";
 import {
   Subtitles,
-  Download,
   FileText,
   FileCode,
   Eye,
-  Clipboard,
-  Check,
   Search,
   Sparkles,
   AlertCircle,
-  Loader2,
   Languages,
 } from "lucide-react";
 import { type YouTubeSubtitleTrack } from "@/lib/youtube/subtitles";
 import { type YouTubeVideoInfo } from "@/lib/youtube/innertube";
-import { useHaptics } from "@/hooks/use-haptics";
-import { useUIAudio } from "@/hooks/useUIAudio";
 
 interface YouTubeSubtitlesViewProps {
   videoInfo: YouTubeVideoInfo | null;
@@ -42,9 +36,6 @@ export function YouTubeSubtitlesView({
   onLoadSample,
 }: YouTubeSubtitlesViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [copiedTrackLang, setCopiedTrackLang] = useState<string | null>(null);
-  const haptics = useHaptics();
-  const { playSuccess } = useUIAudio();
 
   const tracks = useMemo(() => {
     return videoInfo?.subtitles || [];
@@ -59,17 +50,6 @@ export function YouTubeSubtitlesView({
         t.languageCode.toLowerCase().includes(q)
     );
   }, [tracks, searchQuery]);
-
-  const handleCopy = async (track: YouTubeSubtitleTrack) => {
-    try {
-      void haptics.light();
-      // Delegate to preview or fetch text
-      await onPreviewSubtitle(track);
-      setCopiedTrackLang(track.languageCode);
-      setTimeout(() => setCopiedTrackLang(null), 2500);
-      playSuccess();
-    } catch {}
-  };
 
   if (!videoInfo) {
     return (

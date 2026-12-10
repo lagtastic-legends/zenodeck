@@ -70,8 +70,13 @@ export function useMediaJob() {
   const busyRef = useRef(false);
   const urlsRef = useRef<string[]>([]);
   const allocatedFilesRef = useRef<Set<string>>(new Set());
+  const engineRef = useRef(engine);
   const startedAtRef = useRef<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    engineRef.current = engine;
+  }, [engine]);
 
   const { playSuccess, playError } = useUIAudio();
   const playSuccessRef = useRef(playSuccess);
@@ -82,24 +87,28 @@ export function useMediaJob() {
     playErrorRef.current = playError;
   }, [playSuccess, playError]);
 
-  /* Revoke dangling blob URLs and clean orphaned virtual FS files on unmount. */
+  /* Revoke dangling blob URLs and clean orphaned virtual FS files only on unmount. */
   useEffect(() => {
+    const urls = urlsRef;
+    const timers = timerRef;
+    const allocatedFiles = allocatedFilesRef;
     return () => {
-      urlsRef.current.forEach((u) => URL.revokeObjectURL(u));
-      urlsRef.current = [];
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (engine && allocatedFilesRef.current.size > 0) {
-        allocatedFilesRef.current.forEach((filePath) => {
+      urls.current.forEach((u) => URL.revokeObjectURL(u));
+      urls.current = [];
+      if (timers.current) clearInterval(timers.current);
+      const currentEngine = engineRef.current;
+      if (currentEngine && allocatedFiles.current.size > 0) {
+        allocatedFiles.current.forEach((filePath) => {
           try {
-            void engine.deleteFile(filePath);
+            void currentEngine.deleteFile(filePath);
           } catch {
             /* virtual file already unlinked */
           }
         });
-        allocatedFilesRef.current.clear();
+        allocatedFiles.current.clear();
       }
     };
-  }, [engine]);
+  }, []);
 
   const releaseOutputs = useCallback(() => {
     urlsRef.current.forEach((u) => URL.revokeObjectURL(u));

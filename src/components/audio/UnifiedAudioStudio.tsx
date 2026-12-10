@@ -16,36 +16,19 @@ import {
   Sparkles,
   Play,
   Pause,
-  RotateCcw,
-  Volume2,
   Sliders,
-  Waves,
-  Speaker,
-  SlidersVertical,
-  MicOff,
-  Clock,
-  Scissors,
-  Orbit,
-  ArrowRight,
-  Download,
   FileAudio,
   Check,
   ChevronDown,
   Grid,
   Layers,
   Disc,
-  Bell,
-  Repeat,
-  Magnet,
-  Plus,
-  Minus,
 } from "lucide-react";
 import { useSaveDialogStore } from "@/hooks/useSaveDialogStore";
 import { DropZone } from "@/components/media/drop-zone";
 import { OutputCard } from "@/components/media/output-card";
 import { AudioToolsGrid } from "@/components/audio/AudioToolsGrid";
 import {
-  ParamPanel,
   ParamSelect,
   ParamSlider,
   ParamToggle,
@@ -63,7 +46,6 @@ import {
   AUDIO_TOOLS_CATALOG,
   BASS_BOOST_TIERS,
   EQ_FREQUENCIES,
-  EQ_PRESET_MAP,
   REVERB_SPACES,
   getDefaultAudioParams,
   formatAdaptiveTimestamp,
@@ -164,7 +146,7 @@ const BITRATE_OPTIONS = [
 function createStudioImpulseResponse(
   ctx: BaseAudioContext,
   decaySec: number = 2.0,
-  dampingHz: number = 4500,
+  _dampingHz: number = 4500,
   preDelayMs: number = 20
 ): AudioBuffer {
   const sampleRate = ctx.sampleRate;
@@ -251,7 +233,6 @@ export function UnifiedAudioStudio({
     return "single";
   });
   const {
-    phase,
     busy,
     progress,
     currentPassLabel,
@@ -267,6 +248,8 @@ export function UnifiedAudioStudio({
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState(0);
 
+  const handleProbedRef = useRef<(meta: VideoMeta) => void>(() => {});
+
   /* Consume handoff from other workstation modules */
   useEffect(() => {
     const handoff = useWorkstationStore.getState().consumeHandoffFile();
@@ -277,7 +260,7 @@ export function UnifiedAudioStudio({
       setFile(f);
       probeAudioDuration(f)
         .then((d) => {
-          handleProbed({ durationSec: d, width: 0, height: 0 });
+          handleProbedRef.current({ durationSec: d, width: 0, height: 0 });
         })
         .catch(() => {});
     }
@@ -1146,7 +1129,7 @@ export function UnifiedAudioStudio({
   };
 
   /* Probed duration helper */
-  const handleProbed = (meta: VideoMeta) => {
+  const handleProbed = useCallback((meta: VideoMeta) => {
     setDuration(meta.durationSec);
     const isTrimmerTool =
       activeEffect === "trimmer" ||
@@ -1167,7 +1150,11 @@ export function UnifiedAudioStudio({
         endSec: Math.min(30, meta.durationSec),
       }));
     }
-  };
+  }, [activeEffect]);
+
+  useEffect(() => {
+    handleProbedRef.current = handleProbed;
+  }, [handleProbed]);
 
   const activeToolMeta = useMemo(
     () => AUDIO_TOOLS_CATALOG.find((t) => t.id === activeEffect) || AUDIO_TOOLS_CATALOG[0],

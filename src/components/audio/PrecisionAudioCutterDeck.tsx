@@ -20,24 +20,13 @@ import {
   Scissors,
   Repeat,
   Magnet,
-  Minus,
-  Plus,
   VolumeX,
-  Volume2,
-  Sparkles,
-  Check,
   Clock,
-  Layers,
   Sliders,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
   ChevronsRight,
   ChevronUp,
   ChevronDown,
   Crosshair,
-  Maximize2,
-  Minimize2,
   Play,
   Pause,
   RotateCcw,
@@ -237,12 +226,6 @@ export function PrecisionAudioCutterDeck({
 
   // Active dragging handle ("start" | "end" | "playhead" | null)
   const [draggingHandle, setDraggingHandle] = useState<"start" | "end" | "playhead" | null>(null);
-
-  // Clamping helper
-  const clampTime = useCallback(
-    (t: number) => Math.max(0, Math.min(effectiveDuration, t)),
-    [effectiveDuration]
-  );
 
   // Direct Time Inputs Local State
   const startComponents = useMemo(() => splitSecondsToComponents(startSec), [startSec]);

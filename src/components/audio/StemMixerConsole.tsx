@@ -9,19 +9,16 @@
  */
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Mic,
   Disc,
   Music,
   Sliders,
-  Volume2,
-  VolumeX,
   Play,
   Pause,
   Download,
   RotateCcw,
-  Sparkles,
   Waves,
 } from "lucide-react";
 import {
@@ -76,15 +73,10 @@ export function StemMixerConsole({
   }));
 
   const {
-    phase,
     busy,
-    progress,
     currentPassLabel,
-    elapsedMs,
-    error,
     result,
     processAudio,
-    reset,
   } = useAudioProcessor();
 
   /* Automatically surface SaveResultModal on successful export */
@@ -104,6 +96,33 @@ export function StemMixerConsole({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
   const stemNodesRef = useRef<any>(null);
+
+  const updateLiveStemParams = useCallback(() => {
+    if (!stemNodesRef.current) return;
+    const { stemGains, stemPanners, masterGain } = stemNodesRef.current;
+
+    // Check if any track is soloed
+    const hasSolo = Object.values(mixer.tracks).some((t) => t.soloed);
+
+    (Object.keys(mixer.tracks) as StemType[]).forEach((stemKey) => {
+      const track = mixer.tracks[stemKey];
+      const gainNode = stemGains[stemKey];
+      const panNode = stemPanners[stemKey];
+      if (!gainNode || !panNode) return;
+
+      const isAudible = hasSolo ? track.soloed : !track.muted;
+      const targetGain = isAudible ? Math.pow(10, track.volumeDb / 20) : 0;
+      gainNode.gain.setTargetAtTime(targetGain, 0, 0.02);
+      panNode.pan.setTargetAtTime(track.pan, 0, 0.02);
+    });
+
+    masterGain.gain.setTargetAtTime(Math.pow(10, mixer.masterVolumeDb / 20), 0, 0.02);
+  }, [mixer]);
+
+  const updateLiveStemParamsRef = useRef(updateLiveStemParams);
+  useEffect(() => {
+    updateLiveStemParamsRef.current = updateLiveStemParams;
+  }, [updateLiveStemParams]);
 
   const connectWebAudioMixer = useCallback(() => {
     if (!audioRef.current || typeof window === "undefined") return;
@@ -134,32 +153,10 @@ export function StemMixerConsole({
       nodes.masterGain.connect(ctx.destination);
       stemNodesRef.current = nodes;
 
-      // Apply initial gains & pans
-      updateLiveStemParams();
+      // Apply initial gains & pans without rebuilding WebAudio nodes on mixer slider changes
+      updateLiveStemParamsRef.current();
     } catch {}
   }, [audioRef]);
-
-  const updateLiveStemParams = useCallback(() => {
-    if (!stemNodesRef.current) return;
-    const { stemGains, stemPanners, masterGain } = stemNodesRef.current;
-
-    // Check if any track is soloed
-    const hasSolo = Object.values(mixer.tracks).some((t) => t.soloed);
-
-    (Object.keys(mixer.tracks) as StemType[]).forEach((stemKey) => {
-      const track = mixer.tracks[stemKey];
-      const gainNode = stemGains[stemKey];
-      const panNode = stemPanners[stemKey];
-      if (!gainNode || !panNode) return;
-
-      const isAudible = hasSolo ? track.soloed : !track.muted;
-      const targetGain = isAudible ? Math.pow(10, track.volumeDb / 20) : 0;
-      gainNode.gain.setTargetAtTime(targetGain, 0, 0.02);
-      panNode.pan.setTargetAtTime(track.pan, 0, 0.02);
-    });
-
-    masterGain.gain.setTargetAtTime(Math.pow(10, mixer.masterVolumeDb / 20), 0, 0.02);
-  }, [mixer]);
 
   useEffect(() => {
     if (isPlaying) {

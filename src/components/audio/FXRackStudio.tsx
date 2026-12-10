@@ -8,25 +8,17 @@
  */
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Power,
   Play,
   Pause,
   RotateCcw,
-  Sparkles,
-  Sliders,
-  Volume2,
-  Wand2,
   Download,
-  Flame,
-  Maximize2,
-  Radio,
   Layers,
 } from "lucide-react";
 import {
   FXRackConfig,
-  FXRackModuleConfig,
   FXRackModuleId,
   ISO_10_BAND_FREQUENCIES,
   AudioFormat,
@@ -65,15 +57,10 @@ export function FXRackStudio({
   }));
 
   const {
-    phase,
     busy,
-    progress,
     currentPassLabel,
-    elapsedMs,
-    error,
     result,
     processAudio,
-    reset,
   } = useAudioProcessor();
 
   /* Automatically surface SaveResultModal on successful export */

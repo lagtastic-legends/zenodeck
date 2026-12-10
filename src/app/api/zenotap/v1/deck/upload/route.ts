@@ -5,6 +5,8 @@ import crypto from "node:crypto";
 import { zenoTapSecurity, zenoTapResponse, zenoTapCorsHeaders } from "@/lib/zenotap/security";
 import { zenoTapDb } from "@/lib/zenotap/db";
 
+const MAX_HARD_UPLOAD_BYTES = 50 * 1024 * 1024;
+
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: zenoTapCorsHeaders });
 }
@@ -31,6 +33,10 @@ export async function POST(req: NextRequest) {
     return zenoTapResponse({ error: "Missing upload ticket or file payload" }, { status: 400 });
   }
 
+  if (file.size > MAX_HARD_UPLOAD_BYTES) {
+    return zenoTapResponse({ error: "File size exceeds maximum gateway limit of 50MB" }, { status: 413 });
+  }
+
   // 3. Verify single-use HMAC-SHA256 signed ticket
   const ticketPayload = zenoTapSecurity.verifyAndConsumeUploadTicket(ticket);
   if (!ticketPayload) {
@@ -40,7 +46,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 4. Validate file size against ticket constraint
+  // 4. Read binary bytes into Buffer and validate actual byte length against ticket limit
   if (file.size > ticketPayload.maxSizeBytes) {
     return zenoTapResponse(
       { error: `File size exceeds allowed limit of ${Math.round(ticketPayload.maxSizeBytes / 1024 / 1024)}MB` },
@@ -48,9 +54,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 5. Read binary bytes into memory Buffer
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+
+  if (buffer.length > ticketPayload.maxSizeBytes || buffer.length > MAX_HARD_UPLOAD_BYTES) {
+    return zenoTapResponse(
+      { error: `File payload exceeds allowed limit of ${Math.round(ticketPayload.maxSizeBytes / 1024 / 1024)}MB` },
+      { status: 413 }
+    );
+  }
 
   // 6. Deep Magic-Byte & Header Dimension Inspection
   const gifValidation = zenoTapSecurity.validateGifBuffer(buffer);

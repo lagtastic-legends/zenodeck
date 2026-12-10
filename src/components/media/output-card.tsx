@@ -70,9 +70,11 @@ export function OutputCard({ output, extra, badge, badgeTone = "pulse", onClear 
     }
   };
 
+  const outputUrl = output?.url;
+
   /* Guard against discarding generated output and step back to clear preview */
   useEffect(() => {
-    if (!output) return;
+    if (!outputUrl) return;
     const unguard = useNavStore.getState().registerDirtyGuard(() => ({
       hasUnsaved: true,
       message: `You have generated "${currentName}". Going back will discard this processed file. Are you sure you want to proceed?`,
@@ -90,7 +92,7 @@ export function OutputCard({ output, extra, badge, badgeTone = "pulse", onClear 
       unguard();
       unstep();
     };
-  }, [output?.url, currentName]);
+  }, [outputUrl, currentName]);
 
   const isVideo = output.mime.startsWith("video/");
   const isAudio = output.mime.startsWith("audio/");

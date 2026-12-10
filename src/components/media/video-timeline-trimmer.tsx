@@ -22,10 +22,15 @@ export function VideoTimelineTrimmer({
   const [outPoint, setOutPoint] = useState(duration || 10);
   const frameNumber = Math.round(currentTime * 30);
 
+  const onTrimChangeRef = useRef(onTrimChange);
+  useEffect(() => {
+    onTrimChangeRef.current = onTrimChange;
+  }, [onTrimChange]);
+
   useEffect(() => {
     if (duration > 0) {
       setOutPoint(duration);
-      onTrimChange?.(0, duration);
+      onTrimChangeRef.current?.(0, duration);
     }
   }, [duration]);
 

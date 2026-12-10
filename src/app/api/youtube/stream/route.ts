@@ -15,7 +15,7 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
 
-import { getMediaUpstreamReferer, isAllowedStreamHost } from "@/lib/media/stream-security";
+import { fetchSafeMediaStream, getMediaUpstreamReferer, isAllowedStreamHost } from "@/lib/media/stream-security";
 
 function isAllowedHost(urlStr: string): boolean {
   return isAllowedStreamHost(urlStr);
@@ -81,56 +81,11 @@ async function handleStream(req: Request, isHead = false, bodyUrl?: string) {
 
     for (const urlToTry of candidateUrls) {
       try {
-        let finalUrl = urlToTry;
-
-        const controller = new AbortController();
-        const connectTimeoutMs = isHead ? 3000 : 5000;
-        const connectTimer = setTimeout(() => controller.abort(), connectTimeoutMs);
-
-        if (req.signal) {
-          req.signal.addEventListener(
-            "abort",
-            () => {
-              clearTimeout(connectTimer);
-              controller.abort();
-            },
-            { once: true }
-          );
-        }
-
-        let res: Response | null = null;
-        for (let hop = 0; hop < 4; hop++) {
-          if (!isAllowedHost(finalUrl)) {
-            res = null;
-            lastError = new Error("Forbidden: Redirect target host is not an authorized video stream CDN");
-            break;
-          }
-          const hopRes = await fetch(finalUrl, {
-            method: "GET",
-            headers: fetchHeaders,
-            redirect: "manual",
-            signal: controller.signal,
-          });
-          if (hopRes.status >= 300 && hopRes.status < 400) {
-            const location = hopRes.headers.get("location");
-            if (!location) {
-              res = hopRes;
-              break;
-            }
-            const nextUrl = new URL(location, finalUrl).toString();
-            if (!isAllowedHost(nextUrl)) {
-              res = null;
-              lastError = new Error("Forbidden: Redirect target host is not an authorized video stream CDN");
-              break;
-            }
-            finalUrl = nextUrl;
-            continue;
-          }
-          res = hopRes;
-          break;
-        }
-
-        clearTimeout(connectTimer);
+        const res = await fetchSafeMediaStream(urlToTry, {
+          headers: fetchHeaders,
+          timeoutMs: isHead ? 3000 : 5000,
+          signal: req.signal,
+        });
 
         if (!res) {
           continue;

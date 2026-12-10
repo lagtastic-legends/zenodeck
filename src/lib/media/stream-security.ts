@@ -328,3 +328,69 @@ export function getMediaUpstreamReferer(urlStr: string): string | null {
     return null;
   }
 }
+
+export interface SafeStreamFetchOptions {
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+  maxHops?: number;
+  signal?: AbortSignal;
+}
+
+/**
+ * Fetches a remote media stream with manual redirect handling so every HTTP 3xx
+ * redirect target is re-validated against `isAllowedStreamHost` (blocking SSRF
+ * redirect bypasses) and timers are always cleaned up in `finally`.
+ */
+export async function fetchSafeMediaStream(
+  initialUrl: string,
+  options: SafeStreamFetchOptions = {}
+): Promise<Response | null> {
+  const { headers = {}, timeoutMs = 6000, maxHops = 4, signal } = options;
+  let currentUrl = initialUrl;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  signal?.addEventListener("abort", onExternalAbort, { once: true });
+
+  try {
+    if (signal?.aborted) {
+      throw new DOMException("The operation was aborted", "AbortError");
+    }
+
+    for (let hop = 0; hop < maxHops; hop++) {
+      if (!isAllowedStreamHost(currentUrl)) {
+        throw new Error("Forbidden: Redirect target host is not an authorized video stream CDN");
+      }
+
+      const hopRes = await fetch(currentUrl, {
+        method: "GET",
+        headers,
+        redirect: "manual",
+        signal: controller.signal,
+      });
+
+      if (hopRes.status >= 300 && hopRes.status < 400) {
+        const location = hopRes.headers.get("location");
+        if (!location) {
+          return hopRes;
+        }
+        try {
+          await hopRes.body?.cancel();
+        } catch {}
+        const nextUrl = new URL(location, currentUrl).toString();
+        if (!isAllowedStreamHost(nextUrl)) {
+          throw new Error("Forbidden: Redirect target host is not an authorized video stream CDN");
+        }
+        currentUrl = nextUrl;
+        continue;
+      }
+
+      return hopRes;
+    }
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onExternalAbort);
+  }
+}

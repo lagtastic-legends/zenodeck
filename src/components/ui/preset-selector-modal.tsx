@@ -6,17 +6,12 @@ import {
   Sparkles,
   Zap,
   Sliders,
-  Pin,
-  PinOff,
   Star,
   Trash2,
   Plus,
   Check,
   Search,
   Cpu,
-  Layers,
-  Share2,
-  FileCheck,
 } from "lucide-react";
 import { useHaptics } from "@/hooks/use-haptics";
 
@@ -124,7 +119,10 @@ export function PresetSelectorModal({
   currentConfig,
   onSaveCustomPreset,
 }: PresetSelectorModalProps) {
-  const effectivePresets = builtinPresets || presets || [];
+  const effectivePresets = useMemo(
+    () => builtinPresets || presets || [],
+    [builtinPresets, presets]
+  );
   const effectiveActiveId = activePresetId || selectedPresetId;
   const effectiveSettings = currentSettings || currentConfig;
   const haptics = useHaptics();

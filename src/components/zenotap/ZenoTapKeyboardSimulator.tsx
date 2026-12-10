@@ -3,18 +3,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Keyboard,
-  Sparkles,
-  Zap,
-  Check,
   Send,
-  Smartphone,
   Eye,
-  Sliders,
-  Palette,
   Film,
-  Smile,
-  Delete,
 } from "lucide-react";
 import {
   setKeyboardTheme,
@@ -68,14 +59,16 @@ export function ZenoTapKeyboardSimulator({
   onThemeChanged,
   className = "",
   injectedItem = null,
-  onSelectInspectItem,
   heightScale = 1.18,
   oneHandedMode = "off",
   keyPopupEnabled = true,
-  glideTrailEnabled = true,
   onOneHandedModeChanged,
 }: ZenoTapKeyboardSimulatorProps) {
   const sensory = useSensoryFeedback();
+  const sensoryRef = useRef(sensory);
+  useEffect(() => {
+    sensoryRef.current = sensory;
+  });
   const [theme, setTheme] = useState<KeyboardTheme>("glacier");
   const [activeMode, setActiveMode] = useState<"vault" | "keys">("vault");
   const [activeCategory, setActiveCategory] = useState<"all" | "gifs" | "stickers" | "pinned">("all");
@@ -130,7 +123,7 @@ export function ZenoTapKeyboardSimulator({
     ]);
     setKeyEcho("⚡ DIRECT INJECTED");
     setTimeout(() => setKeyEcho(null), 1200);
-    sensory.triggerSuccess();
+    sensoryRef.current.triggerSuccess();
   }, [injectedItem]);
 
   const handleSwitchTheme = async (newTheme: KeyboardTheme) => {

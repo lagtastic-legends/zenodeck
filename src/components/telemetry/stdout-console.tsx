@@ -14,20 +14,15 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
-  Layers,
-  HardDrive,
-  BarChart2,
 } from "lucide-react";
 import { useStdoutTelemetry } from "@/hooks/useStdoutTelemetry";
 import { useHaptics } from "@/hooks/use-haptics";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 type FilterLevel = "ALL" | "FFMPEG" | "WASM" | "SYSTEM" | "ERROR";
 
 export function StdoutConsole({
-  title = "omni-wasm-daemon.stdout",
   maxHeight = "360px",
-  compact = false,
 }: {
   title?: string;
   maxHeight?: string;

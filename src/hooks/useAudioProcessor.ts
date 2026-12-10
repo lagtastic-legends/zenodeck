@@ -400,7 +400,7 @@ export function useAudioProcessor() {
         }
       }
     },
-    [engine, engineState, boot, haptics, reset]
+    [engine, engineState, boot, haptics, reset, playSuccess, playError]
   );
 
   return {
