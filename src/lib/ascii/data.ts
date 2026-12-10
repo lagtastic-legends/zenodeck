@@ -11,112 +11,116 @@ export interface AsciiCategory {
   items: AsciiArt[];
 }
 
+function lines(...rows: string[]): string {
+  return rows.join("\n");
+}
+
 export const ASCII_ARCHIVE: AsciiCategory[] = [
   {
     id: "animals",
     name: "Animals",
-    thumbnail: `
- /\\_/\\
-( o.o )
- > ^ <
-    `.trim(),
+    thumbnail: lines(
+      " /\\_/\\",
+      "( o.o )",
+      " > ^ <"
+    ),
     items: [
       {
         id: "cat",
         name: "Cat",
-        art: `
- /\\_/\\
-( o.o )
- > ^ <
-        `.trim(),
+        art: lines(
+          " /\\_/\\",
+          "( o.o )",
+          " > ^ <"
+        ),
       },
       {
         id: "dog",
         name: "Dog",
-        art: `
-  __      _
-o'')}____//
- \`_/      )
- (_(_/-(_/
-        `.trim(),
-      }
-    ]
+        art: lines(
+          "  __      _",
+          "o'')}____//",
+          " `_/      )",
+          " (_(_/-(_/"
+        ),
+      },
+    ],
   },
   {
     id: "computers",
     name: "Computers",
-    thumbnail: `
- +----+
- |    |
- +----+
-  ----
-    `.trim(),
+    thumbnail: lines(
+      "+----+",
+      "|    |",
+      "+----+",
+      " ----"
+    ),
     items: [
       {
         id: "pc",
         name: "Desktop PC",
-        art: `
-   .----------------.
-  | .--------------. |
-  | |              | |
-  | |   >_         | |
-  | |              | |
-  | '--------------' |
-   '----------------'
-       |      |
-       '------'
-        `.trim(),
-      }
-    ]
+        art: lines(
+          "  .----------------.",
+          " | .--------------. |",
+          " | |              | |",
+          " | |   >_         | |",
+          " | |              | |",
+          " | '--------------' |",
+          "  '----------------'",
+          "       |      |",
+          "       '------'"
+        ),
+      },
+    ],
   },
   {
     id: "space",
     name: "Space",
-    thumbnail: `
-   *   .
- .   *
-   .
-    `.trim(),
+    thumbnail: lines(
+      "  *   .",
+      ".   *",
+      "  ."
+    ),
     items: [
       {
         id: "rocket",
         name: "Rocket",
-        art: `
-    /\\
-   /  \\
-  /    \\
-  |    |
-  |    |
- /|    |\\
-/_|____|_\\
-   /\\/\\
-        `.trim(),
-      }
-    ]
+        art: lines(
+          "    /\\",
+          "   /  \\",
+          "  /    \\",
+          "  |    |",
+          "  |    |",
+          " /|    |\\",
+          "/_|____|_\\",
+          "   /\\/\\"
+        ),
+      },
+    ],
   },
   {
     id: "music",
     name: "Music",
-    thumbnail: `
-  :&:
-   #
-   #
-  ( )
-    `.trim(),
+    thumbnail: lines(
+      ":&:",
+      " #",
+      " #",
+      "( )"
+    ),
     items: [
       {
         id: "guitar",
         name: "Guitar",
-        art: `
-  :&:
-   #
-   #
-  ( )
-  / \\
- (===)
-  ---
-        `.trim(),
-      }
-    ]
-  }
+        art: lines(
+          " :&:",
+          "  #",
+          "  #",
+          " ( )",
+          " / \\",
+          "(===)",
+          " ---"
+        ),
+      },
+    ],
+  },
 ];

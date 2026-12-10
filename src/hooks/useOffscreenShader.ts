@@ -10,6 +10,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSensoryFeedback } from "./useSensoryFeedback";
+import { computeAsciiFromRgba, getAsciiDimensions } from "@/lib/ascii/ascii-engine";
 import type {
   AsciiOptions,
   ScaleOptions,
@@ -134,6 +135,15 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
         console.error("Offscreen visual worker error:", err);
         setIsProcessing(false);
         sensory.triggerError();
+        const error = new Error("Offscreen visual worker failed to execute task.");
+        pendingRequests.current.forEach(({ reject }) => reject(error));
+        pendingRequests.current.clear();
+        try {
+          worker.terminate();
+        } catch {}
+        if (workerRef.current === worker) {
+          workerRef.current = null;
+        }
       };
 
       workerRef.current = worker;
@@ -144,12 +154,13 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
 
   // Teardown worker on unmount
   useEffect(() => {
+    const pending = pendingRequests.current;
     return () => {
       if (workerRef.current) {
         workerRef.current.terminate();
         workerRef.current = null;
       }
-      pendingRequests.current.clear();
+      pending.clear();
     };
   }, []);
 
@@ -164,11 +175,66 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
   };
 
   /**
+   * Main-thread canvas fallback when OffscreenCanvas / module Worker is unavailable.
+   */
+  const renderAsciiOnMainThread = useCallback(
+    (bitmap: ImageBitmap, options: AsciiOptions): AsciiResult => {
+      try {
+        const { cols, rows } = getAsciiDimensions(
+          bitmap.width,
+          bitmap.height,
+          options.columns || 80,
+          options.charAspect ?? 0.5
+        );
+        const isBraille = options.rampType === "braille";
+        const sampleWidth = isBraille ? cols * 2 : cols;
+        const sampleHeight = isBraille ? rows * 4 : rows;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = sampleWidth;
+        canvas.height = sampleHeight;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) {
+          throw new Error("2D Canvas context unavailable for ASCII processing.");
+        }
+        ctx.clearRect(0, 0, sampleWidth, sampleHeight);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
+
+        const imgData = ctx.getImageData(0, 0, sampleWidth, sampleHeight);
+        const computed = computeAsciiFromRgba({
+          data: imgData.data,
+          sampleWidth,
+          sampleHeight,
+          cols,
+          rows,
+          options,
+          onProgress: (pct) => setProgress(pct),
+        });
+
+        setIsProcessing(false);
+        setProgress(100);
+        sensory.triggerSuccess();
+
+        return {
+          text: computed.asciiText,
+          tokens: computed.tokens,
+          width: computed.width,
+          height: computed.height,
+        };
+      } finally {
+        bitmap.close();
+      }
+    },
+    [sensory]
+  );
+
+  /**
    * Renders Image or Video frame to ASCII art string and colored tokens off-thread.
    */
   const renderAscii = useCallback(
     async (source: Blob | ImageBitmap, options: AsciiOptions = { columns: 80 }): Promise<AsciiResult> => {
-      const worker = getOrCreateWorker();
       const bitmap = await ensureBitmap(source);
       const id = `ascii_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
@@ -177,24 +243,47 @@ export function useOffscreenShader(): UseOffscreenShaderReturn {
       lastMilestoneRef.current = 0;
       sensory.triggerProcessStart();
 
-      return new Promise<AsciiResult>((resolve, reject) => {
-        pendingRequests.current.set(id, {
-          resolve: (res) => resolve(res as AsciiResult),
-          reject,
+      const canUseWorker =
+        typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" && isSupported;
+
+      if (!canUseWorker) {
+        return renderAsciiOnMainThread(bitmap, options);
+      }
+
+      let transferred = false;
+      try {
+        const worker = getOrCreateWorker();
+        return await new Promise<AsciiResult>((resolve, reject) => {
+          pendingRequests.current.set(id, {
+            resolve: (res) => resolve(res as AsciiResult),
+            reject,
+          });
+
+          const msg: WorkerInboundMessage = {
+            type: "RENDER_ASCII",
+            id,
+            bitmap,
+            options,
+          };
+
+          // Transfer bitmap to worker to avoid memory copies
+          transferred = true;
+          worker.postMessage(msg, [bitmap]);
         });
-
-        const msg: WorkerInboundMessage = {
-          type: "RENDER_ASCII",
-          id,
-          bitmap,
-          options,
-        };
-
-        // Transfer bitmap to worker to avoid memory copies
-        worker.postMessage(msg, [bitmap]);
-      });
+      } catch (err) {
+        if (!transferred) {
+          console.warn("Worker ASCII dispatch failed, using main-thread fallback:", err);
+          return renderAsciiOnMainThread(bitmap, options);
+        }
+        if (source instanceof Blob) {
+          console.warn("Worker task errored after transfer, retrying on main thread:", err);
+          const retryBitmap = await ensureBitmap(source);
+          return renderAsciiOnMainThread(retryBitmap, options);
+        }
+        throw err;
+      }
     },
-    [getOrCreateWorker, sensory]
+    [getOrCreateWorker, isSupported, renderAsciiOnMainThread, sensory]
   );
 
   /**

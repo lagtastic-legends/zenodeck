@@ -6,26 +6,21 @@
  * frame scaling, color quantization, and ASCII luminance matrix generation.
  */
 
-export interface AsciiOptions {
-  columns: number;
-  rampType?: "standard" | "detailed" | "blocks" | "matrix";
-  invert?: boolean;
-  colorSampling?: boolean;
-  contrast?: number; // 0.5 to 2.0
-}
+import {
+  computeAsciiFromRgba,
+  getAsciiDimensions,
+  type AsciiOptions,
+  type AsciiRampType,
+  type AsciiToken,
+} from "../lib/ascii/ascii-engine";
+
+export type { AsciiOptions, AsciiRampType, AsciiToken };
 
 export interface ScaleOptions {
   targetWidth: number;
   targetHeight: number;
   format?: "image/webp" | "image/jpeg" | "image/png";
   quality?: number; // 0.0 to 1.0
-}
-
-export interface AsciiToken {
-  char: string;
-  r: number;
-  g: number;
-  b: number;
 }
 
 export type WorkerInboundMessage =
@@ -53,13 +48,6 @@ export type WorkerOutboundMessage =
     }
   | { type: "ERROR"; id?: string; error: string };
 
-const RAMPS = {
-  standard: " .:-=+*#%@",
-  detailed: " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
-  blocks: " ░▒▓█",
-  matrix: " ｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ",
-};
-
 let workerCanvas: OffscreenCanvas | null = null;
 let workerCtx: OffscreenCanvasRenderingContext2D | null = null;
 
@@ -83,81 +71,47 @@ function getContext(width: number, height: number): OffscreenCanvasRenderingCont
 }
 
 /**
- * Calculates perceived luminance according to Rec. 709 standards.
- */
-function getLuminance(r: number, g: number, b: number): number {
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/**
  * Computes the ASCII matrix from a source ImageBitmap.
  */
 function processAscii(id: string, bitmap: ImageBitmap, options: AsciiOptions) {
   try {
-    const cols = Math.max(10, Math.min(320, options.columns || 80));
-    // Character aspect ratio is roughly 0.5 (characters are taller than wide)
-    const charAspect = 0.5;
-    const aspect = bitmap.height / bitmap.width;
-    const rows = Math.max(5, Math.round(cols * aspect * charAspect));
+    const { cols, rows } = getAsciiDimensions(
+      bitmap.width,
+      bitmap.height,
+      options.columns || 80,
+      options.charAspect ?? 0.5
+    );
 
-    const ctx = getContext(cols, rows);
+    const isBraille = options.rampType === "braille";
+    const sampleWidth = isBraille ? cols * 2 : cols;
+    const sampleHeight = isBraille ? rows * 4 : rows;
+
+    const ctx = getContext(sampleWidth, sampleHeight);
+    ctx.clearRect(0, 0, sampleWidth, sampleHeight);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, 0, 0, cols, rows);
+    ctx.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
 
-    const imgData = ctx.getImageData(0, 0, cols, rows);
-    const data = imgData.data;
-
-    const rampStr = RAMPS[options.rampType || "standard"];
-    const rampLen = rampStr.length;
-    const contrast = Math.max(0.5, Math.min(2.0, options.contrast ?? 1.0));
-
-    let asciiOut = "";
-    const tokens: AsciiToken[] = [];
-    const totalPixels = cols * rows;
-
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const idx = (y * cols + x) * 4;
-        let r = data[idx] ?? 0;
-        let g = data[idx + 1] ?? 0;
-        let b = data[idx + 2] ?? 0;
-
-        // Contrast adjustment: (channel - 128) * contrast + 128
-        r = Math.min(255, Math.max(0, (r - 128) * contrast + 128));
-        g = Math.min(255, Math.max(0, (g - 128) * contrast + 128));
-        b = Math.min(255, Math.max(0, (b - 128) * contrast + 128));
-
-        let lum = getLuminance(r, g, b) / 255;
-        if (options.invert) {
-          lum = 1.0 - lum;
-        }
-
-        const charIdx = Math.min(rampLen - 1, Math.floor(lum * rampLen));
-        const char = rampStr[charIdx] ?? " ";
-        asciiOut += char;
-
-        if (options.colorSampling) {
-          tokens.push({ char, r, g, b });
-        }
-
-        // Post progress every 10%
-        const processed = y * cols + x;
-        if (processed % Math.floor(totalPixels / 10) === 0) {
-          const pct = Math.round((processed / totalPixels) * 100);
-          self.postMessage({ type: "PROGRESS", id, progress: pct } as WorkerOutboundMessage);
-        }
-      }
-      asciiOut += "\n";
-    }
+    const imgData = ctx.getImageData(0, 0, sampleWidth, sampleHeight);
+    const computed = computeAsciiFromRgba({
+      data: imgData.data,
+      sampleWidth,
+      sampleHeight,
+      cols,
+      rows,
+      options,
+      onProgress: (pct) => {
+        self.postMessage({ type: "PROGRESS", id, progress: pct } as WorkerOutboundMessage);
+      },
+    });
 
     self.postMessage({
       type: "ASCII_RESULT",
       id,
-      asciiText: asciiOut,
-      tokens: options.colorSampling ? tokens : undefined,
-      width: cols,
-      height: rows,
+      asciiText: computed.asciiText,
+      tokens: computed.tokens,
+      width: computed.width,
+      height: computed.height,
     } as WorkerOutboundMessage);
   } finally {
     bitmap.close();
