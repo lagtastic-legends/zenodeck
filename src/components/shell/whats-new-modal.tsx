@@ -69,7 +69,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -162,6 +162,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<ImageIcon className="size-4.5 text-amber-400" />}
+          title="High-Fidelity ASCII Studio"
+          badge="v1.0.45 ✨"
+          description="Unified Rec. 709 offscreen engine with 2×4 Braille HD, Floyd-Steinberg dithering, 5 terminal themes, 24-bit TrueColor RGB toggle &amp; balanced Gallery."
+          accentClass="bg-amber-500/15 text-amber-400 border border-amber-500/30"
+          badgeClass="bg-amber-500/15 text-amber-300 border border-amber-500/30"
+        />
+
+        <FeatureCard
           icon={<Film className="size-4.5 text-red-400" />}
           title="YouTube &amp; Social Sections + Auto-Save"
           badge="v1.0.44 ✨"
@@ -186,15 +195,6 @@ export function WhatsNewModal() {
           description="Customizable .mobileconfig Web Clip installer for iOS Safari: pick any quick-launch tool, custom Home Screen label, full-screen standalone launch, and IgnoreManifestScope support."
           accentClass="bg-sky-500/15 text-sky-400 border border-sky-500/30"
           badgeClass="bg-sky-500/15 text-sky-300 border border-sky-500/30"
-        />
-
-        <FeatureCard
-          icon={<ImageIcon className="size-4.5 text-emerald-400" />}
-          title="Lossless Image Compressor"
-          badge="v1.0.41 ✨"
-          description="100% on-device PNG, Baseline JPEG &amp; WebP lossless compression (PSNR ∞, Max Δ = 0) with full EXIF, ICC profile, XMP &amp; DPI metadata preservation."
-          accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-          badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
         />
       </div>
     </ZenoModal>

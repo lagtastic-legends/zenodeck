@@ -5,6 +5,17 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.45] — 2026-12-10
+
+### 🎨 High-Fidelity ASCII Generation Studio
+- **Unified Rec. 709 & Braille 2×4 Engine (`src/lib/ascii/ascii-engine.ts`, `visual-render.worker.ts`, `useOffscreenShader.ts`)**:
+  - Consolidated `ASCII Generator` onto the shared off-thread `OffscreenCanvas` worker pipeline (`computeAsciiFromRgba` + `getAsciiDimensions`), removing the inline Blob worker template and adding automatic `renderAsciiOnMainThread` `<canvas>` fallback plus clean pending-promise rejection on worker failure.
+  - Added 5 character engines (**Detailed** 70-glyph shading, **Braille HD** `2×4` dot-matrix `U+2800..U+28FF` for 8× spatial detail, **Standard**, **Blocks** `░▒▓█`, **Matrix** Katakana), Contrast (`50%..200%`), Brightness (`-40%..+40%`), Invert Ink, transparent alpha handling (`alpha < 128`), and Floyd-Steinberg error-diffusion dithering across both ramp and Braille modes.
+- **Monochrome Themes, TrueColor RGB & Balanced Studio Layout (`src/components/tools/ascii-generator.tsx`, `src/lib/ascii/data.ts`)**:
+  - Added 1-tap **Mono Text** vs. **TrueColor RGB** (`<canvas>` high-DPI rendering at O(1) DOM cost) with 5 instant Terminal Themes (**Champagne Noir**, **Phosphor Green**, **Amber CRT**, **Cyan Matrix**, **Clean Paper**), `S/M/L` zoom, drag-and-drop image upload, `setClipboardText` (`COPY TEXT` / `COPY ANSI` 24-bit TrueColor escapes), and `nativeSave` exports (`SAVE .TXT` / `SAVE .PNG`).
+  - Reorganized the tool inside a centered `max-w-6xl` 12-column studio layout pairing sticky rectangular control cards (`lg:col-span-4`) with a persistent Output Stage & dropzone (`lg:col-span-8`), replaced `.trim()` in `data.ts` with `lines(...)` to fix line-1 ASCII misalignment, and switched the Gallery category grid to a balanced `grid-cols-2 md:grid-cols-4` layout.
+  - Added `scripts/test-ascii-generator.ts` and `scripts/test-v1-0-45-release.ts` to `test:ci`.
+
 ## [1.0.44] — 2026-12-02
 
 ### 🎬 Universal Media Downloader: Dedicated YouTube vs. Social Sections
