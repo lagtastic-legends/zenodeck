@@ -5,6 +5,15 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.47] — 2026-12-10
+
+### 🐛 ASCII Photo Upload Reliability & Decode Hardening
+- **Eliminated Infinite Render-Cancel Loop on Upload (`src/components/sensory/SensoryProvider.tsx`, `src/hooks/useSensoryFeedback.ts`, `src/hooks/useOffscreenShader.ts`)**:
+  - Memoized `SensoryContext` value (with static fallback object) and `useSensoryFeedback()` return object via `useMemo`, and stabilized `useOffscreenShader` worker/render callbacks with `sensoryRef` and `isSupportedRef` so progress updates (`setIsProcessing` / `setProgress`) no longer recreate `renderAscii` and drop in-flight photo conversions.
+- **Cross-Browser Image Decode Fallback & Output Stage UX (`src/hooks/useOffscreenShader.ts`, `src/components/tools/ascii-generator.tsx`)**:
+  - Added `decodeDrawableSource` fallback (`HTMLImageElement` + `URL.createObjectURL` + max-2048px `<canvas>`) when `createImageBitmap()` fails on SVG/WebView/non-standard photos, added `worker.onmessageerror` rejection + guaranteed `finally` `isProcessing` cleanup, accepted image filenames even with empty/`application/octet-stream` MIME types, fixed `onDragLeave` child flicker, and added inline progress and error panels inside Output Stage.
+  - Extended `scripts/test-ascii-generator.ts` and added `scripts/test-v1-0-47-release.ts` to `test:ci`.
+
 ## [1.0.46] — 2026-12-10
 
 ### 🛡️ Codebase Security, Integrity & SSRF Redirect Hardening

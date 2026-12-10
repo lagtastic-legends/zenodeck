@@ -59,7 +59,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -152,6 +152,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<ImageIcon className="size-4.5 text-primary" />}
+          title="ASCII Photo Upload Fix"
+          badge="v1.0.47 ✨"
+          description="Memoized sensory hooks eliminate upload render loops, with cross-browser image decode fallback, progress stage &amp; error recovery."
+          accentClass="bg-primary/15 text-primary border border-primary/30"
+          badgeClass="bg-primary/15 text-primary border border-primary/30"
+        />
+
+        <FeatureCard
           icon={<ShieldCheck className="size-4.5 text-cyan-400" />}
           title="Codebase Hardening &amp; Hygiene"
           badge="v1.0.46 ✨"
@@ -176,15 +185,6 @@ export function WhatsNewModal() {
           description="Dedicated YouTube Video Downloader &amp; Social/Web Downloader decks, unified automatic saving, and instant post-save Audio Extraction (MP3/M4A/WAV/FLAC) &amp; Studio Tools popup."
           accentClass="bg-red-500/15 text-red-400 border border-red-500/30"
           badgeClass="bg-red-500/15 text-red-300 border border-red-500/30"
-        />
-
-        <FeatureCard
-          icon={<ShieldCheck className="size-4.5 text-emerald-400" />}
-          title="Security, Perf &amp; A11y Hardening"
-          badge="v1.0.43 ✨"
-          description="CSPRNG pairing codes &amp; upload tickets, strict origin &amp; SSRF guards, memoized haptics, deferred Lottie search, content-visibility tiles &amp; inert modal focus trapping."
-          accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-          badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
         />
       </div>
     </ZenoModal>
