@@ -15,6 +15,7 @@
 import { create } from "zustand";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
+import { resolveActiveAlias } from "@/lib/tools/sub-tool-aliases";
 
 export const DASHBOARD_VIEW = "dashboard";
 
@@ -46,6 +47,8 @@ export interface ConfirmDialogState {
 
 interface NavState {
   view: string;
+  activeSubMode: string | null;
+  activeAliasId: string | null;
   history: string[];
   overlays: OverlayEntry[];
   stepHandlers: StepHandler[];
@@ -54,7 +57,8 @@ interface NavState {
   isAudioMuted: boolean;
 
   // Actions
-  navigate: (view: string, options?: { replace?: boolean }) => void;
+  navigate: (view: string, options?: { replace?: boolean; subMode?: string | null }) => void;
+  setActiveSubMode: (subMode: string | null, aliasId?: string | null) => void;
   reset: () => void;
   forceReset: () => void;
   setConfirmDialog: (state: ConfirmDialogState | null) => void;
@@ -72,28 +76,60 @@ const LEGACY_VIEW_ALIASES: Record<string, string> = {
   editor: "video-converter",
 };
 
-export function resolveInitialViewFromLocation(search = "", hash = ""): string {
+export function resolveRouteTarget(rawTarget: string): {
+  view: string;
+  subMode: string | null;
+  aliasId: string | null;
+  hashSlug: string;
+} {
+  const cleaned = rawTarget.trim().toLowerCase();
+  const legacy = LEGACY_VIEW_ALIASES[cleaned] ?? cleaned;
+  const alias = resolveActiveAlias(legacy);
+  if (alias) {
+    return {
+      view: alias.targetToolId,
+      subMode: alias.initialMode === "default" ? null : alias.initialMode,
+      aliasId: alias.id,
+      hashSlug: alias.id,
+    };
+  }
+  return {
+    view: legacy,
+    subMode: null,
+    aliasId: null,
+    hashSlug: legacy,
+  };
+}
+
+export function resolveInitialRouteFromLocation(search = "", hash = ""): {
+  view: string;
+  subMode: string | null;
+  aliasId: string | null;
+} {
   if (hash) {
     const rawHash = hash.replace(/^#/, "").trim().toLowerCase();
     const mapped = LEGACY_VIEW_ALIASES[rawHash] ?? rawHash;
     if (mapped && mapped !== DASHBOARD_VIEW && /^[a-z0-9-]{1,64}$/.test(mapped)) {
-      return mapped;
+      const resolved = resolveRouteTarget(mapped);
+      return { view: resolved.view, subMode: resolved.subMode, aliasId: resolved.aliasId };
     }
   }
   if (search) {
     const rawTool = new URLSearchParams(search).get("tool")?.trim().toLowerCase() ?? "";
     const mapped = LEGACY_VIEW_ALIASES[rawTool] ?? rawTool;
     if (mapped && mapped !== DASHBOARD_VIEW && /^[a-z0-9-]{1,64}$/.test(mapped)) {
-      return mapped;
+      const resolved = resolveRouteTarget(mapped);
+      return { view: resolved.view, subMode: resolved.subMode, aliasId: resolved.aliasId };
     }
   }
-  return DASHBOARD_VIEW;
+  return { view: DASHBOARD_VIEW, subMode: null, aliasId: null };
 }
 
-const getInitialView = (): string => {
-  if (typeof window === "undefined") return DASHBOARD_VIEW;
-  return resolveInitialViewFromLocation(window.location.search, window.location.hash);
-};
+export function resolveInitialViewFromLocation(search = "", hash = ""): string {
+  return resolveInitialRouteFromLocation(search, hash).view;
+}
+
+const initialRoute = { view: DASHBOARD_VIEW, subMode: null, aliasId: null };
 
 const getInitialAudioMuted = (): boolean => {
   if (typeof window !== "undefined") {
@@ -105,7 +141,9 @@ const getInitialAudioMuted = (): boolean => {
 };
 
 export const useNavStore = create<NavState>((set, get) => ({
-  view: getInitialView(),
+  view: initialRoute.view,
+  activeSubMode: initialRoute.subMode,
+  activeAliasId: initialRoute.aliasId,
   history: [],
   overlays: [],
   stepHandlers: [],
@@ -113,32 +151,48 @@ export const useNavStore = create<NavState>((set, get) => ({
   confirmDialogState: null,
   isAudioMuted: getInitialAudioMuted(),
 
+  setActiveSubMode: (subMode, aliasId = null) => {
+    set({ activeSubMode: subMode, activeAliasId: aliasId ?? null });
+  },
+
   navigate: (nextView, options) => {
-    const targetView = nextView === "video-editor" || nextView === "editor" ? "video-converter" : nextView;
+    const resolved =
+      nextView === DASHBOARD_VIEW
+        ? { view: DASHBOARD_VIEW, subMode: null, aliasId: null, hashSlug: "" }
+        : resolveRouteTarget(nextView);
+
+    const nextSubMode = options?.subMode !== undefined ? options.subMode : resolved.subMode;
     const currentView = get().view;
-    if (currentView === targetView) return;
+    const currentSub = get().activeSubMode;
+    if (currentView === resolved.view && currentSub === nextSubMode) return;
 
     const currentHistory = get().history;
-    const newHistory = options?.replace
-      ? currentHistory
-      : [...currentHistory, currentView];
+    const isSameViewModeSwitch = currentView === resolved.view;
+    const newHistory =
+      options?.replace || isSameViewModeSwitch
+        ? currentHistory
+        : [...currentHistory, currentView];
 
     set({
-      view: targetView,
+      view: resolved.view,
+      activeSubMode: nextSubMode,
+      activeAliasId: resolved.aliasId,
       history: newHistory,
-      stepHandlers: [],
-      dirtyGuards: [],
+      stepHandlers: isSameViewModeSwitch ? get().stepHandlers : [],
+      dirtyGuards: isSameViewModeSwitch ? get().dirtyGuards : [],
     });
 
     if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      if (!isSameViewModeSwitch) {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      }
       try {
-        const hash = targetView === DASHBOARD_VIEW ? "" : `#${targetView}`;
+        const hash = resolved.view === DASHBOARD_VIEW ? "" : `#${resolved.hashSlug}`;
         const newUrl = window.location.pathname + hash;
-        if (options?.replace) {
-          window.history.replaceState({ view: nextView }, "", newUrl);
+        if (options?.replace || isSameViewModeSwitch) {
+          window.history.replaceState({ view: resolved.view, subMode: nextSubMode }, "", newUrl);
         } else {
-          window.history.pushState({ view: nextView }, "", newUrl);
+          window.history.pushState({ view: resolved.view, subMode: nextSubMode }, "", newUrl);
         }
       } catch {
         // ignore history state exceptions in sandboxed contexts
@@ -153,6 +207,8 @@ export const useNavStore = create<NavState>((set, get) => ({
   forceReset: () => {
     set({
       view: DASHBOARD_VIEW,
+      activeSubMode: null,
+      activeAliasId: null,
       history: [],
       stepHandlers: [],
       dirtyGuards: [],
@@ -233,6 +289,8 @@ export const useNavStore = create<NavState>((set, get) => ({
       const prevView = history.pop()!;
       set({
         view: prevView,
+        activeSubMode: null,
+        activeAliasId: null,
         history,
         stepHandlers: [],
         dirtyGuards: [],
@@ -253,6 +311,8 @@ export const useNavStore = create<NavState>((set, get) => ({
     if (state.view !== DASHBOARD_VIEW) {
       set({
         view: DASHBOARD_VIEW,
+        activeSubMode: null,
+        activeAliasId: null,
         history: [],
         stepHandlers: [],
         dirtyGuards: [],
@@ -372,7 +432,8 @@ if (typeof window !== "undefined") {
   window.addEventListener("hashchange", () => {
     const raw = window.location.hash.replace(/^#/, "");
     const target = raw && raw !== DASHBOARD_VIEW ? raw : DASHBOARD_VIEW;
-    if (useNavStore.getState().view !== target) {
+    const { view, activeAliasId } = useNavStore.getState();
+    if (view !== target && activeAliasId !== target) {
       useNavStore.getState().navigate(target, { replace: true });
     }
   });

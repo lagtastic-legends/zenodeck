@@ -13,6 +13,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useNavStore } from "@/lib/navigation/nav-store";
+import { TOOL_REGISTRY, CATEGORY_LABELS } from "@/lib/tools/registry";
+import { formatAliasName } from "@/lib/tools/sub-tool-aliases";
 import { useWorkstationStore, type WorkstationLayoutMode } from "@/hooks/useWorkstationStore";
 import { useStdoutTelemetry } from "@/hooks/useStdoutTelemetry";
 import { useHaptics } from "@/hooks/use-haptics";
@@ -50,6 +52,7 @@ const VIEW_TITLES: Record<string, { label: string; tag: string }> = {
 
 export function WorkstationRibbon() {
   const view = useNavStore((s) => s.view);
+  const activeSubMode = useNavStore((s) => s.activeSubMode);
   const {
     sidebarCollapsed,
     inspectorCollapsed,
@@ -63,10 +66,16 @@ export function WorkstationRibbon() {
   const { isOpen: isAiOpen, toggleOpen: toggleAi } = useAiStore();
   const haptics = useHaptics();
 
-  const currentMeta = VIEW_TITLES[view] || {
-    label: view.toUpperCase().replace(/-/g, " "),
-    tag: "MODULE",
-  };
+  const registryMeta = TOOL_REGISTRY.find((t) => t.id === view);
+  const currentMeta = VIEW_TITLES[view] || (registryMeta
+    ? {
+        label: registryMeta.name.toUpperCase(),
+        tag: CATEGORY_LABELS[registryMeta.category].toUpperCase(),
+      }
+    : {
+        label: view.toUpperCase().replace(/-/g, " "),
+        tag: "MODULE",
+      });
 
   const handleMode = (mode: WorkstationLayoutMode) => {
     haptics.light();
@@ -100,6 +109,14 @@ export function WorkstationRibbon() {
           </span>
           <ChevronRight className="size-2.5 text-muted-foreground/30 shrink-0" />
           <span className="font-semibold text-foreground truncate">{currentMeta.label}</span>
+          {activeSubMode && (
+            <>
+              <ChevronRight className="size-2.5 text-muted-foreground/30 shrink-0" />
+              <span className="rounded bg-primary/15 border border-primary/30 px-1.5 py-0.2 text-[9px] font-bold text-primary shrink-0 uppercase">
+                {formatAliasName(activeSubMode)}
+              </span>
+            </>
+          )}
         </div>
       </div>
 

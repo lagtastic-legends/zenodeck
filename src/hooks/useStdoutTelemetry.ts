@@ -9,6 +9,17 @@ export interface TelemetryLogLine {
   text: string;
 }
 
+export interface ActiveJobTelemetry {
+  toolId: string;
+  mode?: string;
+  status: "idle" | "running" | "done" | "error";
+  durationMs?: number;
+  inputBytes?: number;
+  outputBytes?: number;
+  packStatus?: string;
+  summary?: string;
+}
+
 interface TelemetryState {
   logs: TelemetryLogLine[];
   heapUsedMb: number;
@@ -16,7 +27,9 @@ interface TelemetryState {
   simdThreads: number;
   activeWorkers: number;
   isStreaming: boolean;
+  activeJob: ActiveJobTelemetry | null;
   appendLog: (text: string, type?: TelemetryLogLine["type"]) => void;
+  setActiveJob: (job: ActiveJobTelemetry | null) => void;
   clearLogs: () => void;
   flushHeap: () => void;
   updateMemory: () => void;
@@ -103,6 +116,9 @@ export const useStdoutTelemetry = create<TelemetryState>((set, get) => ({
   simdThreads: 8,
   activeWorkers: 0,
   isStreaming: true,
+  activeJob: null,
+
+  setActiveJob: (activeJob) => set({ activeJob }),
 
   updateMemory: () => {
     const mem = getLiveHeapMemory();

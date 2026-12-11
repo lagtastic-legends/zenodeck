@@ -263,7 +263,14 @@ export function MediaConverter() {
     useMediaJob();
 
   const [file, setFile] = useState<File | null>(null);
-  const [mode, setMode] = useState<Mode>("video");
+  const activeSubMode = useNavStore((s) => s.activeSubMode);
+  const [mode, setMode] = useState<Mode>(() => (activeSubMode === "audio" ? "audio" : "video"));
+
+  useEffect(() => {
+    if (activeSubMode === "audio" || activeSubMode === "video") {
+      setMode(activeSubMode);
+    }
+  }, [activeSubMode]);
   const [videoFormat, setVideoFormat] = useState<VideoFormat>("mp4");
   const [audioFormat, setAudioFormat] = useState<AudioFormat>("mp3");
   const [quality, setQuality] = useState<Quality>("balanced");

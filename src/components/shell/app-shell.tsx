@@ -17,7 +17,8 @@ import { StickyMobileCta } from "@/components/shell/sticky-mobile-cta";
 import { FloatingToolbar } from "@/components/ui/floating-toolbar";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { ToolShell } from "@/components/tools/tool-shell";
-import { useNavStore } from "@/lib/navigation/nav-store";
+import { resolveInitialRouteFromLocation, useNavStore } from "@/lib/navigation/nav-store";
+import { useRecentToolsStore } from "@/hooks/useRecentToolsStore";
 import { useAiStore } from "@/store/useAiStore";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -63,6 +64,27 @@ const KeyboardDeckTool = lazy(() => import("@/components/tools/keyboard-deck-man
 const UnifiedAudioStudio = lazy(() => import("@/components/audio/UnifiedAudioStudio").then((m) => ({ default: m.UnifiedAudioStudio })));
 const MacroStudioView = lazy(() => import("@/components/macros/MacroStudioView").then((m) => ({ default: m.MacroStudioView })));
 const YouTubeDownloader = lazy(() => import("@/components/tools/youtube-downloader").then((m) => ({ default: m.YouTubeDownloader })));
+const PdfPageStudio = lazy(() => import("@/components/tools/pdf-page-studio").then((m) => ({ default: m.PdfPageStudio })));
+const PdfStampRedact = lazy(() => import("@/components/tools/pdf-stamp-redact").then((m) => ({ default: m.PdfStampRedact })));
+const PdfConvertOcr = lazy(() => import("@/components/tools/pdf-convert-ocr").then((m) => ({ default: m.PdfConvertOcr })));
+const ImageConverterBatch = lazy(() => import("@/components/tools/image-converter-batch").then((m) => ({ default: m.ImageConverterBatch })));
+const ImageDarkroomFx = lazy(() => import("@/components/tools/image-darkroom-fx").then((m) => ({ default: m.ImageDarkroomFx })));
+const MockupFrameStudio = lazy(() => import("@/components/tools/mockup-frame-studio").then((m) => ({ default: m.MockupFrameStudio })));
+const ArchiveFileInspector = lazy(() => import("@/components/tools/archive-file-inspector").then((m) => ({ default: m.ArchiveFileInspector })));
+const MediaUtilitySuite = lazy(() => import("@/components/tools/media-utility-suite").then((m) => ({ default: m.MediaUtilitySuite })));
+const DevFormatterWorkbench = lazy(() => import("@/components/tools/dev-formatter-workbench").then((m) => ({ default: m.DevFormatterWorkbench })));
+const DevRegexNetworkLab = lazy(() => import("@/components/tools/dev-regex-network-lab").then((m) => ({ default: m.DevRegexNetworkLab })));
+const DevCodecEncodingLab = lazy(() => import("@/components/tools/dev-codec-encoding-lab").then((m) => ({ default: m.DevCodecEncodingLab })));
+const DataSpreadsheetStudio = lazy(() => import("@/components/tools/data-spreadsheet-studio").then((m) => ({ default: m.DataSpreadsheetStudio })));
+const SecurityCryptoVault = lazy(() => import("@/components/tools/security-crypto-vault").then((m) => ({ default: m.SecurityCryptoVault })));
+const DesignColorStudio = lazy(() => import("@/components/tools/design-color-studio").then((m) => ({ default: m.DesignColorStudio })));
+const CssSvgWorkbench = lazy(() => import("@/components/tools/css-svg-workbench").then((m) => ({ default: m.CssSvgWorkbench })));
+const TextWritingWorkbench = lazy(() => import("@/components/tools/text-writing-workbench").then((m) => ({ default: m.TextWritingWorkbench })));
+const MarkdownDocsStudio = lazy(() => import("@/components/tools/markdown-docs-studio").then((m) => ({ default: m.MarkdownDocsStudio })));
+const CalcMathScienceDeck = lazy(() => import("@/components/tools/calc-math-science-deck").then((m) => ({ default: m.CalcMathScienceDeck })));
+const CalcUnitTimeHealth = lazy(() => import("@/components/tools/calc-unit-time-health").then((m) => ({ default: m.CalcUnitTimeHealth })));
+const BusinessFinanceSuite = lazy(() => import("@/components/tools/business-finance-suite").then((m) => ({ default: m.BusinessFinanceSuite })));
+const SocialSeoStudio = lazy(() => import("@/components/tools/social-seo-studio").then((m) => ({ default: m.SocialSeoStudio })));
 
 const AudioDspTool = () => <UnifiedAudioStudio initialToolId="spatial-8d" />;
 const VocalRemoverTool = () => <UnifiedAudioStudio initialToolId="vocal-remover" />;
@@ -152,6 +174,27 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   "voice-changer": PitchShifterTool,
   "normalizer": VolumeChangerStudioTool,
   "macro-studio": MacroStudioView,
+  "pdf-page-studio": PdfPageStudio,
+  "pdf-stamp-redact": PdfStampRedact,
+  "pdf-convert-ocr": PdfConvertOcr,
+  "image-converter-batch": ImageConverterBatch,
+  "image-darkroom-fx": ImageDarkroomFx,
+  "mockup-frame-studio": MockupFrameStudio,
+  "archive-file-inspector": ArchiveFileInspector,
+  "media-utility-suite": MediaUtilitySuite,
+  "dev-formatter-workbench": DevFormatterWorkbench,
+  "dev-regex-network-lab": DevRegexNetworkLab,
+  "dev-codec-encoding-lab": DevCodecEncodingLab,
+  "data-spreadsheet-studio": DataSpreadsheetStudio,
+  "security-crypto-vault": SecurityCryptoVault,
+  "design-color-studio": DesignColorStudio,
+  "css-svg-workbench": CssSvgWorkbench,
+  "text-writing-workbench": TextWritingWorkbench,
+  "markdown-docs-studio": MarkdownDocsStudio,
+  "calc-math-science-deck": CalcMathScienceDeck,
+  "calc-unit-time-health": CalcUnitTimeHealth,
+  "business-finance-suite": BusinessFinanceSuite,
+  "social-seo-studio": SocialSeoStudio,
 };
 
 
@@ -199,6 +242,16 @@ export function AppShell() {
 
     const handlePopState = (e: PopStateEvent) => {
       e.preventDefault();
+      if (typeof window !== "undefined") {
+        const deep = resolveInitialRouteFromLocation(window.location.search, window.location.hash);
+        const st = useNavStore.getState();
+        if (deep.view !== "dashboard") {
+          if (deep.view !== st.view || deep.subMode !== st.activeSubMode) {
+            st.navigate(deep.aliasId || deep.view, { replace: true, subMode: deep.subMode });
+          }
+          return;
+        }
+      }
       void useNavStore.getState().handleBack().then(() => {
         const activeView = useNavStore.getState().view;
         if (typeof window !== "undefined") {
@@ -244,21 +297,33 @@ export function AppShell() {
   }, []);
 
   const view = useNavStore((s) => s.view);
+  const activeSubMode = useNavStore((s) => s.activeSubMode);
+  const activeAliasId = useNavStore((s) => s.activeAliasId);
   const navigate = useNavStore((s) => s.navigate);
   const reset = useNavStore((s) => s.reset);
   const [lastAnimatedToolId, setLastAnimatedToolId] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
   const isToolActive = Boolean(view && view !== "dashboard" && view !== "auth-gateway");
   const currentToolMeta = isToolActive ? TOOL_REGISTRY.find((t) => t.id === view) : null;
 
   useEffect(() => {
     if (isToolActive && view) {
       setLastAnimatedToolId(view);
+      useRecentToolsStore.getState().recordLaunch({
+        toolId: view,
+        subMode: activeSubMode,
+        aliasId: activeAliasId,
+        label: currentToolMeta?.name ?? view,
+      });
     }
-  }, [isToolActive, view]);
+  }, [isToolActive, view, activeSubMode, activeAliasId, currentToolMeta?.name]);
   const { isOpen: isAiOpen, toggleOpen: toggleAi } = useAiStore();
   const { mode, user } = useAuth();
   const isGuest =
-    typeof window !== "undefined" &&
+    hydrated &&
     (localStorage.getItem("omni_guest_session") === "true" ||
       sessionStorage.getItem("omni_guest_session") === "true" ||
       user?.isGuest === true);
@@ -270,10 +335,21 @@ export function AppShell() {
 
     // Deep link routing: navigate directly to keyboard-deck if ?pair= param is in URL
     if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.has("pair")) {
-        navigate("keyboard-deck");
-      }
+      const syncDeepLink = () => {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("pair")) {
+          navigate("keyboard-deck");
+          return;
+        }
+        const deep = resolveInitialRouteFromLocation(window.location.search, window.location.hash);
+        if (deep.view !== "dashboard") {
+          navigate(deep.aliasId || deep.view, { replace: true, subMode: deep.subMode });
+        } else if (window.location.hash === "" && useNavStore.getState().view !== "dashboard") {
+          useNavStore.getState().forceReset();
+        }
+      };
+
+      syncDeepLink();
 
       // Android ACTION_SEND shared URL routing: open Media Studio
       if ((window as any).__zenodeck_pending_shared_url) {
@@ -286,8 +362,10 @@ export function AppShell() {
         }
       };
 
+      window.addEventListener("hashchange", syncDeepLink);
       window.addEventListener("zenodeck:shared-url", handleSharedUrl);
       return () => {
+        window.removeEventListener("hashchange", syncDeepLink);
         window.removeEventListener("zenodeck:shared-url", handleSharedUrl);
       };
     }

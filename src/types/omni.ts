@@ -45,8 +45,43 @@ export type ToolCategory =
   | "audio"
   | "documents"
   | "imaging"
+  | "files"
+  | "developer"
+  | "data"
+  | "security"
+  | "design"
+  | "text"
+  | "utilities"
   | "studio"
   | "system";
+
+export type OpenJellyKitCategory =
+  | "pdf"
+  | "image"
+  | "media"
+  | "code"
+  | "data"
+  | "text"
+  | "design"
+  | "calc"
+  | "security"
+  | "business"
+  | "social"
+  | "files";
+
+export type SuperSectorId =
+  | "all"
+  | "media-audio"
+  | "docs-image-files"
+  | "dev-data-security"
+  | "design-text-calc"
+  | "system";
+
+export interface SuperSectorMeta {
+  sectorId: SuperSectorId;
+  label: string;
+  categories: ToolCategory[];
+}
 
 export type ToolStatus = "online" | "locked" | "soon";
 
@@ -56,7 +91,7 @@ export interface ToolMeta {
   description: string;
   category: ToolCategory;
   icon: LucideIcon;
-  /** Delivery phase in the build roadmap (1–7). */
+  /** Delivery phase in the build roadmap (1–8+). */
   phase: number;
   status: ToolStatus;
   /** Tailwind-friendly accent key used for the icon tile + glow. */
@@ -65,6 +100,25 @@ export interface ToolMeta {
   requiresEngine?: boolean;
   /** When true, tool is exclusively available in native Capacitor mobile builds (Android APK). */
   nativeOnly?: boolean;
+  /** Optional count of sub-tool modes exposed inside this consolidated workstation. */
+  modeCount?: number;
+}
+
+export interface SubToolAlias {
+  /** OpenJellyKit-compatible slug, e.g. "merge-pdf", "heic-to-jpg", "jwt-decoder" */
+  id: string;
+  name: string;
+  description: string;
+  sourceCategory: OpenJellyKitCategory;
+  /** Target ZenoDeck consolidated workstation ID inside TOOL_REGISTRY */
+  targetToolId: string;
+  /** Sub-mode key pre-selected when launching the studio */
+  initialMode: string;
+  keywords: string[];
+  /** True if sub-mode downloads an optional cached WASM/OCR pack on first demand */
+  requiresOnDemandPack?: boolean;
+  /** Rollout wave: 0 = existing ZenoDeck tool, 1-4 = consolidated studio wave */
+  wave: 0 | 1 | 2 | 3 | 4;
 }
 
 export interface RuntimeProgress {

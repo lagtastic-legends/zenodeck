@@ -27,7 +27,11 @@ export function useHaptics() {
             heavy: ImpactStyle.Heavy,
           };
           await Haptics.impact({ style: styleMap[style] });
-        } else if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        } else if (
+          typeof navigator !== "undefined" &&
+          "vibrate" in navigator &&
+          navigator.userActivation?.hasBeenActive
+        ) {
           const durations = {
             light: 10,
             medium: 25,
@@ -52,7 +56,11 @@ export function useHaptics() {
             error: NotificationType.Error,
           };
           await Haptics.notification({ type: typeMap[type] });
-        } else if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        } else if (
+          typeof navigator !== "undefined" &&
+          "vibrate" in navigator &&
+          navigator.userActivation?.hasBeenActive
+        ) {
           const patterns = {
             success: [15, 50, 20],
             warning: [20, 60, 20],
@@ -79,7 +87,11 @@ export function useHaptics() {
     try {
       if (isNative) {
         await Haptics.selectionChanged();
-      } else if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      } else if (
+        typeof navigator !== "undefined" &&
+        "vibrate" in navigator &&
+        navigator.userActivation?.hasBeenActive
+      ) {
         navigator.vibrate(6);
       }
     } catch {}

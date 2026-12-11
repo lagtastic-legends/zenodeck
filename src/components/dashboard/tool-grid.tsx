@@ -7,28 +7,28 @@
  */
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, LayoutGrid, List, Lock } from "lucide-react";
+import { ArrowUpRight, LayoutGrid, List, Lock, Search, Star } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useToast } from "@/hooks/use-toast";
 import { useFFmpegEngine } from "@/lib/ffmpeg/use-ffmpeg";
 import { useNavStore } from "@/lib/navigation/nav-store";
+import { useSearchStore } from "@/lib/search/search-store";
+import { useRecentToolsStore } from "@/hooks/useRecentToolsStore";
 import { ACCENT_STYLES } from "@/lib/tools/accents";
 import {
   APP_LAUNCH_SPRING,
   GPU_ACCELERATED_STYLE,
   getZenoShellLayoutId,
-  getZenoIconLayoutId,
-  getZenoTitleLayoutId,
 } from "@/constants/motion";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
+  SUPER_SECTORS,
   TOOL_REGISTRY,
-  getOnlineTools,
   getVisibleTools,
 } from "@/lib/tools/registry";
-import type { ToolCategory, ToolMeta } from "@/types/omni";
+import type { SuperSectorId, ToolCategory, ToolMeta } from "@/types/omni";
 
 type Filter = "all" | ToolCategory;
 
@@ -224,15 +224,22 @@ const ToolCard = memo(function ToolCard({
         </p>
       </div>
 
-      <span
-        className={`mt-auto inline-flex w-fit items-center rounded border font-mono uppercase truncate max-w-full ${
-          isMatrixView
-            ? "px-1 sm:px-1.5 py-0.2 sm:py-0.5 text-[7px] sm:text-[8.5px] tracking-[0.08em] sm:tracking-[0.14em]"
-            : "px-1.5 py-0.5 text-[8.5px] tracking-[0.14em]"
-        } ${accent.phaseChip}`}
-      >
-        {CATEGORY_LABELS[tool.category]}
-      </span>
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <span
+          className={`inline-flex w-fit items-center rounded border font-mono uppercase truncate max-w-full ${
+            isMatrixView
+              ? "px-1 sm:px-1.5 py-0.2 sm:py-0.5 text-[7px] sm:text-[8.5px] tracking-[0.08em] sm:tracking-[0.14em]"
+              : "px-1.5 py-0.5 text-[8.5px] tracking-[0.14em]"
+          } ${accent.phaseChip}`}
+        >
+          {CATEGORY_LABELS[tool.category]}
+        </span>
+        {tool.modeCount && (
+          <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[8px] font-bold text-primary">
+            {tool.modeCount} modes
+          </span>
+        )}
+      </div>
     </motion.button>
   );
 });
@@ -243,9 +250,12 @@ export function ToolGrid({
   activeOrLastToolId?: string | null;
 } = {}) {
   const { state } = useFFmpegEngine();
+  const [superSector, setSuperSector] = useState<SuperSectorId>("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const openSearch = useSearchStore((s) => s.open);
+  const { pinnedIds } = useRecentToolsStore();
   const haptics = useHaptics();
 
   const availableTools = useMemo(() => getVisibleTools(), []);
@@ -258,17 +268,52 @@ export function ToolGrid({
     return map;
   }, [availableTools]);
 
-  const visible = useMemo(
-    () =>
-      filter === "all"
-        ? availableTools
-        : availableTools.filter((t) => t.category === filter),
-    [filter, availableTools],
+  const activeSectorMeta = useMemo(
+    () => SUPER_SECTORS.find((s) => s.sectorId === superSector) ?? SUPER_SECTORS[0],
+    [superSector],
   );
 
-  const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: "All Modules" },
-    ...CATEGORY_ORDER.map((c) => ({ id: c, label: CATEGORY_LABELS[c] })),
+  const visibleSectors = useMemo(
+    () =>
+      SUPER_SECTORS.filter(
+        (s) => s.sectorId === "all" || s.categories.some((c) => (counts.get(c) ?? 0) > 0),
+      ),
+    [counts],
+  );
+
+  const subCategories = useMemo(
+    () =>
+      CATEGORY_ORDER.filter(
+        (c) => (counts.get(c) ?? 0) > 0 && activeSectorMeta.categories.includes(c),
+      ),
+    [counts, activeSectorMeta],
+  );
+
+  const visible = useMemo(() => {
+    if (filter !== "all") {
+      return availableTools.filter((t) => t.category === filter);
+    }
+    if (superSector !== "all") {
+      return availableTools.filter((t) => activeSectorMeta.categories.includes(t.category));
+    }
+    return availableTools;
+  }, [filter, superSector, activeSectorMeta, availableTools]);
+
+  const superSectorTotal = useMemo(
+    () =>
+      superSector === "all"
+        ? availableTools.length
+        : availableTools.filter((t) => activeSectorMeta.categories.includes(t.category)).length,
+    [superSector, activeSectorMeta, availableTools],
+  );
+
+  const filters: { id: Filter; label: string; count: number }[] = [
+    {
+      id: "all",
+      label: superSector === "all" ? "All Categories" : `All ${activeSectorMeta.label}`,
+      count: superSectorTotal,
+    },
+    ...subCategories.map((c) => ({ id: c, label: CATEGORY_LABELS[c], count: counts.get(c) ?? 0 })),
   ];
 
   const onlineCount = useMemo(
@@ -328,16 +373,68 @@ export function ToolGrid({
           </div>
         </div>
 
-        <p className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-muted-foreground">
-          <span className="text-pulse">{onlineCount} live</span> ·{" "}
-          {TOOL_REGISTRY.length} modules · engine{" "}
-          <span className={state === "ready" ? "text-pulse" : "text-amber-300"}>
-            {state}
-          </span>
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openSearch}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+          >
+            <Search className="size-3" />
+            <span>Find Any Tool</span>
+            <kbd className="hidden sm:inline rounded bg-background/60 px-1 text-[9px] text-muted-foreground">
+              ⌘K
+            </kbd>
+          </button>
+
+          <p className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-muted-foreground">
+            <span className="text-pulse">{onlineCount} live</span> ·{" "}
+            {TOOL_REGISTRY.length} studios ·{" "}
+            <span className={state === "ready" ? "text-pulse" : "text-amber-300"}>
+              {state}
+            </span>
+          </p>
+        </div>
       </div>
 
-      {/* filter rail */}
+      {/* Tier 1: Super-Sector switcher */}
+      <div className="scroll-hud flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Filter tools by sector">
+        {visibleSectors.map((sector) => {
+          const active = superSector === sector.sectorId;
+          const sectorCount =
+            sector.sectorId === "all"
+              ? availableTools.length
+              : availableTools.filter((t) => sector.categories.includes(t.category)).length;
+          return (
+            <button
+              key={sector.sectorId}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                void haptics.selectionChanged();
+                setSuperSector(sector.sectorId);
+                setFilter("all");
+              }}
+              className={`min-h-[38px] shrink-0 rounded-xl border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+                active
+                  ? "border-primary/60 bg-primary/20 text-foreground font-bold shadow-xs"
+                  : "border-border/60 bg-card/40 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+              }`}
+            >
+              {sector.label}
+              <span className="ml-1.5 text-[9px] opacity-70">{sectorCount}</span>
+            </button>
+          );
+        })}
+        {pinnedIds.length > 0 && (
+          <span className="ml-auto hidden lg:inline-flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+            <Star className="size-3 text-amber-300" />
+            {pinnedIds.length} pinned
+          </span>
+        )}
+      </div>
+
+      {/* Tier 2: Category filter rail */}
       <div className="scroll-hud flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter tools by category">
         {filters.map((f) => {
           const active = filter === f.id;
@@ -370,7 +467,7 @@ export function ToolGrid({
                 <span
                   className={`ml-1.5 text-[9px] ${active ? "text-white/70" : "text-muted-foreground/60"}`}
                 >
-                  {counts.get(f.id) ?? 0}
+                  {f.count}
                 </span>
               </span>
             </motion.button>

@@ -7,21 +7,24 @@
  */
 
 import { ShieldCheck } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { UnifiedLoginCard } from "@/components/auth/unified-login-card";
 import { ZenoLoadingScreen } from "@/components/shell/zeno-loading-screen";
 
 export function AuthGuard({ children }: { children: ReactNode }) {
   const { mode, user, savedAccounts } = useAuth();
-  const [bootSequenceDone, setBootSequenceDone] = useState(() => {
-    if (typeof window === "undefined") return true;
+  const [bootSequenceDone, setBootSequenceDone] = useState(true);
+
+  useEffect(() => {
     try {
-      return sessionStorage.getItem("zenodeck_boot_completed") === "true";
+      if (sessionStorage.getItem("zenodeck_boot_completed") !== "true") {
+        setBootSequenceDone(false);
+      }
     } catch {
-      return true;
+      // ignore storage failure
     }
-  });
+  }, []);
 
   /* 1. Probing State ----------------------------------------------------- */
   if (mode === "probing") {

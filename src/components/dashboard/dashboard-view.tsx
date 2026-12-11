@@ -6,16 +6,19 @@
  */
 
 import { motion } from "framer-motion";
-import { Activity, ArrowDown, Boxes, Database, FileAudio, FileImage, FileText, FileVideo, Files, Smartphone, Sparkles, Timer } from "lucide-react";
+import { Activity, ArrowDown, Boxes, Clock, Database, FileAudio, FileImage, FileText, FileVideo, Files, Search, Smartphone, Sparkles, Star, Timer } from "lucide-react";
 import { useEffect, useState, useMemo } from "react";
 import { Capacitor } from "@capacitor/core";
 import { usePwaStore } from "@/lib/pwa/pwa-store";
+import { useSearchStore } from "@/lib/search/search-store";
+import { useRecentToolsStore } from "@/hooks/useRecentToolsStore";
 import { EngineBootPanel } from "@/components/engine/engine-boot-panel";
 import { ToolGrid } from "@/components/dashboard/tool-grid";
 import { useFFmpegEngine } from "@/lib/ffmpeg/use-ffmpeg";
 import { formatBytes } from "@/lib/format";
 import { useNavStore } from "@/lib/navigation/nav-store";
-import { getOnlineTools, getVisibleTools, TOOL_REGISTRY } from "@/lib/tools/registry";
+import { getVisibleTools } from "@/lib/tools/registry";
+import { getActiveSubToolAliases } from "@/lib/tools/sub-tool-aliases";
 import { useVault } from "@/lib/vault/vault-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -100,6 +103,8 @@ export function DashboardView({
   const { items, totalBytes } = useVault();
   const navigate = useNavStore((s) => s.navigate);
   const setDownloadModalOpen = usePwaStore((s) => s.setDownloadModalOpen);
+  const openSearch = useSearchStore((s) => s.open);
+  const { recents, pinnedIds } = useRecentToolsStore();
 
   const [isNative, setIsNative] = useState(() => {
     if (process.env.NEXT_PUBLIC_MOBILE_EXPORT === "1") return true;
@@ -114,6 +119,27 @@ export function DashboardView({
   }, []);
 
   const availableTools = useMemo(() => getVisibleTools(), []);
+  const activeAliasCount = useMemo(() => getActiveSubToolAliases().length, []);
+
+  const quickJumpItems = useMemo(() => {
+    const byId = new Map(availableTools.map((t) => [t.id, t]));
+    const picked: { id: string; label: string; subMode?: string | null; isRecent: boolean }[] = [];
+    const seen = new Set<string>();
+    for (const r of recents) {
+      if (byId.has(r.toolId) && !seen.has(r.toolId)) {
+        seen.add(r.toolId);
+        picked.push({ id: r.toolId, label: r.label, subMode: r.subMode, isRecent: true });
+      }
+    }
+    for (const pid of pinnedIds) {
+      const t = byId.get(pid);
+      if (t && !seen.has(pid)) {
+        seen.add(pid);
+        picked.push({ id: t.id, label: t.name, isRecent: false });
+      }
+    }
+    return picked.slice(0, 6);
+  }, [availableTools, recents, pinnedIds]);
 
   const onlineCount = useMemo(
     () =>
@@ -226,8 +252,8 @@ export function DashboardView({
       >
         <StatChip
           icon={Boxes}
-          label="live modules"
-          value={`${onlineCount} / ${availableTools.length}`}
+          label="studios · modes"
+          value={`${onlineCount}/${availableTools.length} · ${activeAliasCount}`}
           tone="border-primary/30 bg-primary/10 text-primary"
           isNative={isNative}
         />
@@ -326,6 +352,54 @@ export function DashboardView({
           </div>
         </motion.section>
       )}
+
+      {/* quick-jump pinned & recent strip + omni search --------------- */}
+      <motion.section
+        variants={fadeUp}
+        initial="hidden"
+        animate="show"
+        custom={0.52}
+        aria-label="Quick Launch Strip"
+        className="space-y-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <Star className="size-3.5 text-amber-300" />
+            <span>Quick Jump · Pinned & Recent</span>
+          </p>
+          <button
+            type="button"
+            onClick={openSearch}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors cursor-pointer"
+          >
+            <Search className="size-3 text-primary" />
+            <span>Search {activeAliasCount} Quick Modes</span>
+          </button>
+        </div>
+
+        <div className="scroll-hud flex gap-2 overflow-x-auto pb-1">
+          {quickJumpItems.map((q) => (
+            <button
+              key={`${q.id}-${q.subMode ?? ""}`}
+              type="button"
+              onClick={() => navigate(q.id, q.subMode ? { subMode: q.subMode } : undefined)}
+              className="panel-hud flex min-h-[44px] shrink-0 items-center gap-2 rounded-tactile border border-border/70 bg-card/60 px-3.5 py-2 font-mono text-xs text-foreground hover:border-primary/50 hover:bg-primary/10 transition-colors cursor-pointer"
+            >
+              {q.isRecent ? (
+                <Clock className="size-3.5 text-cyan-300" />
+              ) : (
+                <Star className="size-3.5 text-amber-300" />
+              )}
+              <span className="font-semibold">{q.label}</span>
+              {q.subMode && (
+                <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] uppercase text-primary">
+                  {q.subMode}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </motion.section>
 
       {/* tool matrix ------------------------------------------------------ */}
       <motion.div id="tool-matrix" variants={fadeUp} initial="hidden" animate="show" custom={0.55}>

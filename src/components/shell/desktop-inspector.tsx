@@ -9,7 +9,7 @@ import { useHaptics } from "@/hooks/use-haptics";
 export function DesktopInspector() {
   const { inspectorCollapsed, toggleInspector, inspectorWidth, setInspectorWidth } =
     useWorkstationStore();
-  const { heapUsedMb, simdThreads } = useStdoutTelemetry();
+  const { heapUsedMb, simdThreads, activeJob } = useStdoutTelemetry();
   const haptics = useHaptics();
 
   // Collapsed Minimal Vertical Dock
@@ -94,6 +94,49 @@ export function DesktopInspector() {
           </button>
         </div>
       </div>
+
+      {/* Active Client Job Telemetry Card (all engines, not only FFmpeg) */}
+      {activeJob && (
+        <div className="rounded-tactile border border-primary/30 bg-primary/5 p-3 font-mono text-[10px] space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold uppercase tracking-wider text-primary truncate">
+              {activeJob.toolId}{activeJob.mode ? ` · ${activeJob.mode}` : ""}
+            </span>
+            <span
+              className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                activeJob.status === "done"
+                  ? "bg-emerald-500/15 text-emerald-300"
+                  : activeJob.status === "error"
+                  ? "bg-red-500/15 text-red-300"
+                  : activeJob.status === "running"
+                  ? "bg-cyan-500/15 text-cyan-300"
+                  : "bg-secondary text-muted-foreground"
+              }`}
+            >
+              {activeJob.status}
+            </span>
+          </div>
+          {activeJob.summary && (
+            <p className="text-muted-foreground leading-snug">{activeJob.summary}</p>
+          )}
+          <div className="flex flex-wrap gap-3 text-[9px] text-muted-foreground pt-1 border-t border-border/40">
+            {typeof activeJob.durationMs === "number" && (
+              <span>TIME: <strong className="text-foreground">{activeJob.durationMs}ms</strong></span>
+            )}
+            {typeof activeJob.inputBytes === "number" && typeof activeJob.outputBytes === "number" && activeJob.inputBytes > 0 && (
+              <span>
+                DELTA:{" "}
+                <strong className="text-foreground">
+                  {Math.round(((activeJob.outputBytes - activeJob.inputBytes) / activeJob.inputBytes) * 100)}%
+                </strong>
+              </span>
+            )}
+            {activeJob.packStatus && (
+              <span>PACK: <strong className="text-cyan-300">{activeJob.packStatus}</strong></span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Live Stdout Daemon Multi-Tab Console */}
       <div className="flex-1 min-h-[300px]">

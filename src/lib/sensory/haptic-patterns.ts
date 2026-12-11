@@ -107,7 +107,7 @@ export async function triggerHaptic(
 
   // 2. Web Vibration API (Mobile Chrome, Firefox Android, Safari iOS where enabled)
   try {
-    if (isVibrationSupported()) {
+    if (isVibrationSupported() && navigator.userActivation?.hasBeenActive) {
       // Clone array to mutable numbers for navigator.vibrate signature
       navigator.vibrate([...patternArray]);
     }
@@ -121,7 +121,7 @@ export async function triggerHaptic(
  */
 export function cancelHaptic(): void {
   try {
-    if (isVibrationSupported()) {
+    if (isVibrationSupported() && navigator.userActivation?.hasBeenActive) {
       navigator.vibrate(0);
     }
   } catch {

@@ -92,11 +92,11 @@ export function ThemeToggle() {
         )}
       </span>
 
-      <span className="hidden sm:inline uppercase">
+      <span className="hidden 2xl:inline uppercase">
         {isPrecision ? "Precision" : isTerracotta ? "Terracotta" : "Cyber"}
       </span>
 
-      <span className="sm:hidden">
+      <span className="2xl:hidden">
         {isPrecision ? "📐" : isTerracotta ? "🎨" : "⚡"}
       </span>
     </motion.button>

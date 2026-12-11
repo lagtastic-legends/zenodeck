@@ -86,9 +86,9 @@ export function TopBar() {
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl shrink-0 pt-[env(safe-area-inset-top)]"
     >
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-1.5 sm:gap-3 px-2 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-1.5 sm:gap-3 px-2 sm:px-6">
         {/* Brand */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <motion.div
             initial={{ rotate: -90, opacity: 0 }}
             animate={{ rotate: 0, opacity: 1 }}
@@ -98,7 +98,7 @@ export function TopBar() {
             <img src="/logo.jpg" alt="ZenoDeck" className="w-full h-full object-cover" />
           </motion.div>
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <span className="font-display text-xs sm:text-base font-bold tracking-[0.16em] sm:tracking-[0.32em] text-foreground truncate">
+            <span className="font-display text-xs sm:text-sm lg:text-base font-bold tracking-[0.14em] sm:tracking-[0.22em] text-foreground shrink-0 whitespace-nowrap">
               ZENODECK
             </span>
             {/* Green Engine Status Pill (Compact on compact mobile, full on tablet/desktop) */}
@@ -123,15 +123,15 @@ export function TopBar() {
                     : ""
                 }`}
               />
-              <span className="hidden sm:inline font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="hidden lg:inline font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 {meta.label}
               </span>
             </div>
-            {/* Version Badge (Desktop only) */}
+            {/* Version Badge (Tablet/Desktop) */}
             <button
               type="button"
               onClick={() => useUpdateStore.getState().openWhatsNew()}
-              className="hidden md:inline-flex font-mono text-[9px] font-semibold text-primary bg-primary/10 hover:bg-primary/25 px-1.5 py-0.5 rounded-full border border-primary/30 transition-all cursor-pointer shadow-[0_0_6px_rgba(139,92,246,0.2)]"
+              className="hidden md:inline-flex shrink-0 whitespace-nowrap font-mono text-[9px] font-semibold text-primary bg-primary/10 hover:bg-primary/25 px-1.5 py-0.5 rounded-full border border-primary/30 transition-all cursor-pointer shadow-[0_0_6px_rgba(139,92,246,0.2)]"
               title={`View What's New in v${APP_VERSION}`}
             >
               v{APP_VERSION}
@@ -144,7 +144,7 @@ export function TopBar() {
           {/* auth state chip */}
           {mode === "unconfigured" ? (
             <div
-              className="hidden items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 md:flex"
+              className="hidden items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 lg:flex"
               title="Firebase credentials not detected — the security gate is disengaged"
             >
               <ShieldAlert className="size-3 text-amber-300" />
@@ -203,7 +203,7 @@ export function TopBar() {
                 className={`size-3 text-primary ${autoUpdateEnabled ? "animate-spin" : ""}`}
                 style={{ animationDuration: "8s" }}
               />
-              <span className="hidden sm:inline uppercase tracking-wider font-semibold text-[9px]">
+              <span className="hidden 2xl:inline uppercase tracking-wider font-semibold text-[9px]">
                 UPDATES
               </span>
               <span
@@ -224,7 +224,7 @@ export function TopBar() {
               title="Get ZenoDeck (iPhone Profile, Android APK & Web App)"
             >
               <Download className="size-3 shrink-0" />
-              <span className="hidden sm:inline">Get App</span>
+              <span className="hidden 2xl:inline">Get App</span>
             </button>
           )}
 
@@ -235,7 +235,7 @@ export function TopBar() {
             title="Manage ZenoTap Keyboard Deck & Device Pairing"
           >
             <Keyboard className="size-3 shrink-0 text-indigo-400" />
-            <span className="hidden sm:inline">ZenoTap</span>
+            <span className="hidden 2xl:inline">ZenoTap</span>
           </button>
 
           {mounted && user ? (

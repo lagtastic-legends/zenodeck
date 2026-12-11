@@ -25,7 +25,11 @@ export async function triggerHaptic(style: ImpactStyle) {
   try {
     await Haptics.impact({ style });
   } catch {
-    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    if (
+      typeof navigator !== "undefined" &&
+      "vibrate" in navigator &&
+      navigator.userActivation?.hasBeenActive
+    ) {
       navigator.vibrate(style === ImpactStyle.Light ? 12 : 28);
     }
   }

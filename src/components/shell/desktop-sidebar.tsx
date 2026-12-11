@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   LayoutGrid,
   Video,
@@ -10,15 +10,16 @@ import {
   Database,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Search,
   Sparkles,
   Zap,
-  Activity,
-  Maximize2,
-  HardDrive,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { useNavStore } from "@/lib/navigation/nav-store";
+import { useSearchStore } from "@/lib/search/search-store";
+import { SUPER_SECTORS, getVisibleTools } from "@/lib/tools/registry";
 import { useHaptics } from "@/hooks/use-haptics";
 import { useStdoutTelemetry } from "@/hooks/useStdoutTelemetry";
 import { useWorkstationStore } from "@/hooks/useWorkstationStore";
@@ -52,7 +53,10 @@ export function DesktopSidebar() {
   const { playHover, playClick, isAudioMuted, toggleAudioMuted, setAudioMuted } = useUIAudio();
   const haptics = useHaptics();
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [expandedSector, setExpandedSector] = useState<string | null>("docs-image-files");
   const [mounted, setMounted] = useState(false);
+  const openSearch = useSearchStore((s) => s.open);
+  const visibleTools = getVisibleTools();
 
   useEffect(() => {
     setMounted(true);
@@ -270,6 +274,73 @@ export function DesktopSidebar() {
             </div>
           );
         })}
+
+        {/* Search & Expandable Super-Sector Studios */}
+        {!sidebarCollapsed && (
+          <div className="pt-3 mt-2 border-t border-border/50 space-y-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                openSearch();
+              }}
+              className="flex w-full items-center justify-between rounded-xl border border-primary/30 bg-primary/10 px-2.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5">
+                <Search className="size-3.5" />
+                Omni Search
+              </span>
+              <span className="text-[9px] opacity-75">⌘K</span>
+            </button>
+
+            <div className="px-1.5 pt-1 font-mono text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground/75">
+              SECTORS ({visibleTools.length})
+            </div>
+
+            {SUPER_SECTORS.filter((s) => s.sectorId !== "all").map((sector) => {
+              const sectorTools = visibleTools.filter((t) => sector.categories.includes(t.category));
+              if (sectorTools.length === 0) return null;
+              const isOpen = expandedSector === sector.sectorId;
+              return (
+                <div key={sector.sectorId} className="space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedSector(isOpen ? null : sector.sectorId)}
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors cursor-pointer"
+                  >
+                    <span className="truncate">{sector.label}</span>
+                    <span className="flex items-center gap-1 shrink-0 text-[9px] opacity-70">
+                      {sectorTools.length}
+                      <ChevronDown className={`size-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="space-y-0.5 pl-1.5">
+                      {sectorTools.map((tool) => {
+                        const active = view === tool.id;
+                        return (
+                          <button
+                            key={tool.id}
+                            type="button"
+                            onClick={() => handleNav(tool.id)}
+                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left font-mono text-[11px] transition-colors cursor-pointer ${
+                              active
+                                ? "bg-primary/20 text-primary font-semibold"
+                                : "text-muted-foreground hover:bg-secondary/40 hover:text-foreground"
+                            }`}
+                          >
+                            <tool.icon className="size-3.5 shrink-0" />
+                            <span className="truncate">{tool.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* Ask Zeno AI Quick Launcher */}

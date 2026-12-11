@@ -12,6 +12,7 @@ import {
 import { ArrowLeft, Sparkles, ChevronLeft } from "lucide-react";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useNavStore } from "@/lib/navigation/nav-store";
+import { formatAliasName } from "@/lib/tools/sub-tool-aliases";
 import { useEdgeSwipeBack } from "@/hooks/use-edge-swipe-back";
 import {
   APP_LAUNCH_SPRING,
@@ -43,6 +44,7 @@ export function ToolLaunchShell({
   children,
 }: ToolLaunchShellProps) {
   const [isWorkspaceHydrated, setIsWorkspaceHydrated] = useState(false);
+  const activeSubMode = useNavStore((s) => s.activeSubMode);
 
   // Left-to-right mobile edge swipe gesture engine
   const { swipeX, isSwiping, touchHandlers } = useEdgeSwipeBack({
@@ -199,11 +201,18 @@ export function ToolLaunchShell({
 
                 <div className="min-w-0">
                   {/* getZenoTitleLayoutId(toolId) — single-surface FLIP avoids child font snapping */}
-                  <h2
-                    className="truncate text-base font-bold tracking-tight text-foreground font-display"
-                  >
-                    {title}
-                  </h2>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h2
+                      className="truncate text-base font-bold tracking-tight text-foreground font-display"
+                    >
+                      {title}
+                    </h2>
+                    {activeSubMode && (
+                      <span className="shrink-0 rounded-full border border-primary/40 bg-primary/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-primary">
+                        {formatAliasName(activeSubMode)}
+                      </span>
+                    )}
+                  </div>
                   {subtitle && (
                     <p className="line-clamp-2 leading-snug text-xs text-muted-foreground font-mono">{subtitle}</p>
                   )}
