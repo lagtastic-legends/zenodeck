@@ -4,9 +4,9 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   CheckCircle2,
   Sliders,
-  Film,
   ShieldCheck,
   Image as ImageIcon,
+  Layers,
 } from "lucide-react";
 import { APP_VERSION } from "@/config/version";
 import { useNavStore } from "@/lib/navigation/nav-store";
@@ -59,7 +59,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -152,6 +152,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<Layers className="size-4.5 text-emerald-400" />}
+          title="845+ Local Tools &amp; 60 Studios"
+          badge="v1.0.48 ✨"
+          description="Full Waves 0–4 expansion: PDF, Imaging, Archives, Dev, Spreadsheets, Crypto, Design/SVG, Text/Markdown, Math/Units, Business/Loans &amp; Social SEO — all offline."
+          accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+          badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        />
+
+        <FeatureCard
           icon={<ImageIcon className="size-4.5 text-primary" />}
           title="ASCII Photo Upload Fix"
           badge="v1.0.47 ✨"
@@ -176,15 +185,6 @@ export function WhatsNewModal() {
           description="Unified Rec. 709 offscreen engine with 2×4 Braille HD, Floyd-Steinberg dithering, 5 terminal themes, 24-bit TrueColor RGB toggle &amp; balanced Gallery."
           accentClass="bg-amber-500/15 text-amber-400 border border-amber-500/30"
           badgeClass="bg-amber-500/15 text-amber-300 border border-amber-500/30"
-        />
-
-        <FeatureCard
-          icon={<Film className="size-4.5 text-red-400" />}
-          title="YouTube &amp; Social Sections + Auto-Save"
-          badge="v1.0.44 ✨"
-          description="Dedicated YouTube Video Downloader &amp; Social/Web Downloader decks, unified automatic saving, and instant post-save Audio Extraction (MP3/M4A/WAV/FLAC) &amp; Studio Tools popup."
-          accentClass="bg-red-500/15 text-red-400 border border-red-500/30"
-          badgeClass="bg-red-500/15 text-red-300 border border-red-500/30"
         />
       </div>
     </ZenoModal>

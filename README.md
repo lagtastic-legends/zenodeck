@@ -10,19 +10,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/tag/v1.0.47">
-    <img src="https://img.shields.io/badge/Release-v1.0.47-8B5CF6?style=for-the-badge&logo=github&logoColor=white" alt="Release v1.0.47" />
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/tag/v1.0.48">
+    <img src="https://img.shields.io/badge/Release-v1.0.48-8B5CF6?style=for-the-badge&logo=github&logoColor=white" alt="Release v1.0.48" />
   </a>
   <a href="https://omni-tool-two.vercel.app">
     <img src="https://img.shields.io/badge/Live%20Web%20App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
   </a>
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/app-universal-release.apk">
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/app-universal-release.apk">
     <img src="https://img.shields.io/badge/Android%20Universal-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Universal APK" />
   </a>
   <a href="https://omni-tool-two.vercel.app/api/ios-profile">
     <img src="https://img.shields.io/badge/iOS%20Profile-Safari%20Web%20Clip-000000?style=for-the-badge&logo=apple&logoColor=white" alt="iOS Profile (Safari)" />
   </a>
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/zenodeck.mobileconfig">
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/zenodeck.mobileconfig">
     <img src="https://img.shields.io/badge/iPhone%20.mobileconfig-GitHub%20Release-0EA5E9?style=for-the-badge&logo=apple&logoColor=white" alt="iPhone .mobileconfig on GitHub" />
   </a>
   <a href="LICENSE">
@@ -46,6 +46,15 @@
 **ZenoDeck** is an all-in-one, privacy-first media powerhouse and document workbench built for modern browsers and native Android devices. 
 
 Unlike conventional web tools that upload your sensitive media to remote cloud servers, ZenoDeck executes every operation **100% locally on your device** using client-side **WebAssembly (FFmpeg WASM)**, **WebCodecs**, **WebGL 2.0**, and native Android hardware **MediaCodec / MediaMuxer** pipelines. Your files never touch a cloud server.
+
+---
+
+## 🚀 What's New in v1.0.48 (845 Local Tools Across 60 Consolidated Studios — Waves 0–4)
+
+- **60 Studios & 845 Active Sub-Tool Modes (`Waves 0–4`):**
+  - Expanded ZenoDeck across **PDF, Imaging, Archives, Media Utilities, Developer Tools, Spreadsheets/CSV/Parquet, Cryptography/Security, Color/CSS/SVG Design, Text/Markdown, Math/Units, Business/Loans/Barcodes, and Social/Technical SEO**, accessible via the Top-40 `Omni-Launcher` and `#slug` deep links.
+- **Cross-Viewport Polish & Quality Hardening:**
+  - Resolved cold-tab React hydration `#418`, added clean `hashchange` routing, prevented tablet/laptop TopBar pill overlap, fixed mobile `100vw` horizontal overflow, and verified desktop, tablet, and mobile viewports live in Chromium.
 
 ---
 
@@ -295,18 +304,18 @@ ZenoDeck v1.0.12 delivers a ground-up architectural overhaul of the entire 20-mo
 
 ---
 
-## 🚀 Download & Installation (v1.0.47)
+## 🚀 Download & Installation (v1.0.48)
 
 All release binaries are signed with release keys, shrunk with ProGuard/R8, and ready for installation:
 
 | Platform / Target | Download Link | Target Device | Format |
 | :--- | :--- | :--- | :--- |
 | **🍏 Apple iOS Customizer (Safari)** | [**Configure & Install in Safari**](https://omni-tool-two.vercel.app/api/ios-profile) | iPhone & iPad (Custom Label / Tool Shortcut / Fullscreen) | **`.mobileconfig`** |
-| **🍏 Apple iOS GitHub Profile** | [**zenodeck.mobileconfig**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/zenodeck.mobileconfig) | iPhone & iPad (Standalone Web Clip Archive) | **`.mobileconfig`** |
-| **📱 Universal Android APK** | [**app-universal-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/app-universal-release.apk) | All Android Phones & Tablets (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | **Signed APK** |
-| **⚡ ARM64-v8a APK** | [**app-arm64-v8a-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/app-arm64-v8a-release.apk) | Modern 64-bit Android Phones (Pixel, Samsung, OnePlus) | **Signed APK** |
-| **📱 ARMv7a APK** | [**app-armeabi-v7a-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/app-armeabi-v7a-release.apk) | Legacy 32-bit Android Phones | **Signed APK** |
-| **💻 x86_64 APK** | [**app-x86_64-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.47/app-x86_64-release.apk) | Android Tablets, Chromebooks & Emulators | **Signed APK** |
+| **🍏 Apple iOS GitHub Profile** | [**zenodeck.mobileconfig**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/zenodeck.mobileconfig) | iPhone & iPad (Standalone Web Clip Archive) | **`.mobileconfig`** |
+| **📱 Universal Android APK** | [**app-universal-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/app-universal-release.apk) | All Android Phones & Tablets (`arm64-v8a`, `armeabi-v7a`, `x86_64`) | **Signed APK** |
+| **⚡ ARM64-v8a APK** | [**app-arm64-v8a-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/app-arm64-v8a-release.apk) | Modern 64-bit Android Phones (Pixel, Samsung, OnePlus) | **Signed APK** |
+| **📱 ARMv7a APK** | [**app-armeabi-v7a-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/app-armeabi-v7a-release.apk) | Legacy 32-bit Android Phones | **Signed APK** |
+| **💻 x86_64 APK** | [**app-x86_64-release.apk**](https://github.com/lagtastic-legends/zenodeck/releases/download/v1.0.48/app-x86_64-release.apk) | Android Tablets, Chromebooks & Emulators | **Signed APK** |
 | **🌐 Web Application** | [**omni-tool-two.vercel.app**](https://omni-tool-two.vercel.app) | Instant Browser Access (Desktop Chrome, Edge, Safari) | **Web / PWA** |
 
 > **iPhone / iPad Profile Installation:** Open the iOS profile link in **Apple Safari** (not Chrome or an in-app browser), tap **Allow**, then open **Settings → General → VPN & Device Management → ZenoDeck for iOS → Install**.

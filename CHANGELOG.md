@@ -5,6 +5,27 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.48] — 2026-12-11
+
+### 🚀 845 Local Tools Across 60 Consolidated Studios (Waves 0–4 Complete)
+- **Wave 0 — UI/UX Scale Architecture & Deep-Link Routing (`src/types/omni.ts`, `src/lib/tools/sub-tool-aliases.ts`, `src/lib/navigation/nav-store.ts`, `src/components/shell/*`)**:
+  - Mapped all **845** OpenJellyKit slugs across `12` source categories onto **60** online studios (`ENABLED_WAVES = [0, 1, 2, 3, 4]`), grouped under Super-Sectors (`SUPER_SECTORS`) with 2-tier dashboard filtering (`tool-grid.tsx`).
+  - Upgraded `SearchPalette` to a windowed Top-40 `Omni-Launcher` with category pills and instant hash/sub-mode deep-linking (`resolveRouteTarget`, `resolveInitialRouteFromLocation`).
+  - Added collapsible Sector accordions in `DesktopSidebar`, `activeSubMode` breadcrumbs in `WorkstationRibbon`, live client telemetry (`activeJob`) in `DesktopInspector`, `Quick Jump` Pinned/Recent bar, accessible `44px` `StudioFrame`/`StudioModeBar` chrome, and IndexedDB-cached `on-demand-pack-loader.ts`.
+- **Wave 1 — PDF, Imaging, Archives & Media Utilities (`8` Studios)**:
+  - Built `pdf-page-studio.tsx`, `pdf-stamp-redact.tsx`, `pdf-convert-ocr.tsx` (with offline `public/workers/pdf.worker.min.mjs`), `image-converter-batch.tsx`, `image-darkroom-fx.tsx`, `mockup-frame-studio.tsx`, `archive-file-inspector.tsx`, `media-utility-suite.tsx`, and synchronized `media-converter.tsx` sub-modes backed by pure-TypeScript engines.
+- **Wave 2 — Developer, Structured Data & Security Cryptography (`5` Studios)**:
+  - Built `dev-formatter-workbench.tsx`, `dev-regex-network-lab.tsx`, `dev-codec-encoding-lab.tsx`, `data-spreadsheet-studio.tsx` (`papaparse`, `read-excel-file`, `write-excel-file`, `hyparquet`, `js-yaml`, `smol-toml`), and `security-crypto-vault.tsx` (WebCrypto AES-256-GCM, `@noble/hashes` / `@noble/ciphers`, `bcryptjs`, `otpauth`, ECDSA/RSA PEM keys, JWT, Luhn & PII redaction).
+- **Wave 3 — Design Systems, CSS/SVG & Text/Markdown Writing (`4` Studios)**:
+  - Built `design-color-studio.tsx` (`culori` OKLCH/Display-P3 gamut, WCAG AA/AAA contrast, vision simulation), `css-svg-workbench.tsx` (CSS gradients/glassmorphism/clamp/grid, `svgo/browser` multipass optimizer, React JSX & Canvas rasterizer), `text-writing-workbench.tsx` (12 case formats, cleaners, extractors, metrics, ROT13/Morse/NATO/Braille), and `markdown-docs-studio.tsx` (split `react-markdown`, TOC, DOCX/EPUB extraction, CSV Mail Merge ZIP).
+- **Wave 4 — Calculators, Unit Converters, Business Finance & Social/SEO (`4` Studios)**:
+  - Built `calc-math-science-deck.tsx` (zero-`eval` recursive-descent parser, `BigInt`, quadratic/geometry/Ohm's Law), `calc-unit-time-health.tsx` (all units, IANA timezones, workdays, Pomodoro, BMI, CSPRNG randomizer), `business-finance-suite.tsx` (`@cantoo/pdf-lib` PDF invoices, `recharts` amortization/compound curves, IBAN mod-97, `jsbarcode`, offline `tesseract.js` receipt OCR), and `social-seo-studio.tsx` (headline grader, thread splitter, Unicode stylizer, SERP snippet, OG/JSON-LD/`robots.txt`/`sitemap.xml`).
+
+### 🛠️ Live Chromium QA Polish & Runtime Fixes
+- **Zero Hydration Errors & Clean Hash Routing (`auth-guard.tsx`, `nav-store.ts`, `app-shell.tsx`)**: Deterministic SSR/client initialization eliminated cold-tab React `#418` hydration mismatches, and unified `hashchange` + `popstate` handling ensures seamless direct hash switching (`/` -> `#json-to-typescript` -> `#merge-pdf`).
+- **Responsive TopBar, Mobile Viewport & Audio Assets (`top-bar.tsx`, `theme-toggle.tsx`, `layout.tsx`, `globals.css`, `public/sounds/*.wav`, `use-haptics.ts`)**: Replaced `100vw` mobile constraints with `100%` (eliminating `15.2px` mobile scrollbar overflow), tuned `2xl` TopBar label breakpoints for clean spacing across `955px`/`1280px`/`1440px`, fixed `js-yaml` browser ESM namespace import, staged crisp local `.wav` tactile sounds, and gated `navigator.vibrate` on `navigator.userActivation?.hasBeenActive`.
+- Added automated test suites `test-wave0-and-ui-scale.ts`, `test-wave1-engines.ts`..`test-wave4-engines.ts`, and `test-v1-0-48-release.ts` to `test:ci`.
+
 ## [1.0.47] — 2026-12-10
 
 ### 🐛 ASCII Photo Upload Reliability & Decode Hardening
