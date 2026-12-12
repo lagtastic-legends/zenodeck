@@ -5,6 +5,21 @@ import { Toaster } from "@/components/ui/toaster";
 import { CookieBanner } from "@/components/shell/cookie-banner";
 import { AnalyticsProvider } from "@/components/shell/analytics-provider";
 import { PwaProvider } from "@/components/pwa/pwa-provider";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+  SITE_VERIFICATION,
+  TWITTER_HANDLE,
+  canonicalUrl,
+} from "@/config/site";
+import {
+  buildOrganizationJsonLd,
+  buildSoftwareAppJsonLd,
+  buildWebSiteJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 
 const ebGaramond = EB_Garamond({
   variable: "--font-eb-garamond",
@@ -35,29 +50,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://omni-tool-two.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "ZENODECK — Client-Side Media Suite",
-    template: "%s | ZENODECK",
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Heavy-duty client-side media engineering suite. Convert video, edit audio, forge documents, record screens, and erase watermarks 100% on-device with WebAssembly. Zero file uploads.",
-  applicationName: "ZENODECK",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   keywords: [
     "ZenoDeck",
-    "ffmpeg.wasm",
-    "client-side media",
-    "video converter",
-    "audio editor",
-    "watermark eraser",
-    "screen recorder",
-    "WebAssembly media suite",
-    "offline video compressor",
-    "private audio editor",
+    "free online tools offline",
+    "zero upload web tools",
+    "merge pdf online free",
+    "compress video ffmpeg wasm",
+    "8d audio generator",
+    "lossless image compressor",
+    "json to typescript converter",
+    "aes 256 gcm file encrypt",
+    "wcag contrast checker",
+    "csv parquet xlsx viewer",
+    "loan amortization calculator",
+    "sitemap xml json ld generator",
   ],
-  authors: [{ name: "ZenoDeck Team", url: "https://omni-tool-two.vercel.app" }],
-  creator: "ZenoDeck",
-  publisher: "ZenoDeck",
+  authors: [{ name: "ZenoDeck Labs", url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   formatDetection: {
     email: false,
     address: false,
@@ -66,30 +83,26 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  verification: {
+    google: SITE_VERIFICATION.google,
+    yandex: SITE_VERIFICATION.yandex,
+    other: SITE_VERIFICATION.bing
+      ? { "msvalidate.01": SITE_VERIFICATION.bing }
+      : undefined,
+  },
   openGraph: {
-    title: "ZENODECK — Client-Side Media Suite",
-    description:
-      "Convert video, edit audio, forge documents, capture your screen and vault the results — 100% locally with WebAssembly. Zero uploads.",
-    url: "https://omni-tool-two.vercel.app",
-    siteName: "ZENODECK",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    url: canonicalUrl("/"),
+    siteName: SITE_NAME,
     locale: "en_US",
     type: "website",
-    images: [
-      {
-        url: "/logo.jpg",
-        width: 1200,
-        height: 630,
-        alt: "ZENODECK — 100% On-Device WebAssembly Media Suite",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ZENODECK — Client-Side Media Suite",
-    description:
-      "Heavy-duty utility suite powered by WebAssembly. Zero file uploads, total privacy.",
-    images: ["/logo.jpg"],
-    creator: "@zenodeck",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    creator: TWITTER_HANDLE,
   },
   robots: {
     index: true,
@@ -175,6 +188,20 @@ export default function RootLayout({
       <body
         className={`${orbitron.variable} ${spaceGrotesk.variable} ${geistMono.variable} ${ebGaramond.variable} ${manrope.variable} antialiased bg-background text-foreground min-h-[100dvh] w-full max-w-full overflow-x-hidden pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]`}
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd([
+              buildWebSiteJsonLd(),
+              buildOrganizationJsonLd(),
+              buildSoftwareAppJsonLd({
+                name: `${SITE_NAME} — ${SITE_TAGLINE}`,
+                description: SITE_DESCRIPTION,
+                url: canonicalUrl("/"),
+              }),
+            ]),
+          }}
+        />
         <AnalyticsProvider />
         {children}
         <CookieBanner />

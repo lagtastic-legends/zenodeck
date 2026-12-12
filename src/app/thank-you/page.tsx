@@ -6,7 +6,11 @@ export const metadata: Metadata = {
   title: "Action Complete — Thank You",
   description: "Your request has been successfully processed by ZenoDeck.",
   alternates: {
-    canonical: "/thank-you",
+    canonical: "/thank-you/",
+  },
+  robots: {
+    index: false,
+    follow: true,
   },
 };
 

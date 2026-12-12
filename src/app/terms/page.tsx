@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { canonicalUrl } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "Review the terms of service governing the usage of ZenoDeck's client-side WebAssembly media engine.",
   alternates: {
-    canonical: "/terms",
+    canonical: "/terms/",
   },
   openGraph: {
-    title: "Terms of Service | ZENODECK",
+    title: "Terms of Service | ZenoDeck",
     description: "Terms and conditions for ZenoDeck WebAssembly suite.",
-    url: "https://omni-tool-two.vercel.app/terms",
+    url: canonicalUrl("/terms/"),
   },
 };
 

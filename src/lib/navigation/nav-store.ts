@@ -57,7 +57,10 @@ interface NavState {
   isAudioMuted: boolean;
 
   // Actions
-  navigate: (view: string, options?: { replace?: boolean; subMode?: string | null }) => void;
+  navigate: (
+    view: string,
+    options?: { replace?: boolean; subMode?: string | null; skipHistoryUpdate?: boolean },
+  ) => void;
   setActiveSubMode: (subMode: string | null, aliasId?: string | null) => void;
   reset: () => void;
   forceReset: () => void;
@@ -186,16 +189,18 @@ export const useNavStore = create<NavState>((set, get) => ({
       if (!isSameViewModeSwitch) {
         window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
       }
-      try {
-        const hash = resolved.view === DASHBOARD_VIEW ? "" : `#${resolved.hashSlug}`;
-        const newUrl = window.location.pathname + hash;
-        if (options?.replace || isSameViewModeSwitch) {
-          window.history.replaceState({ view: resolved.view, subMode: nextSubMode }, "", newUrl);
-        } else {
-          window.history.pushState({ view: resolved.view, subMode: nextSubMode }, "", newUrl);
+      if (!options?.skipHistoryUpdate) {
+        try {
+          const hash = resolved.view === DASHBOARD_VIEW ? "" : `#${resolved.hashSlug}`;
+          const newUrl = window.location.pathname + hash;
+          if (options?.replace || isSameViewModeSwitch) {
+            window.history.replaceState({ view: resolved.view, subMode: nextSubMode }, "", newUrl);
+          } else {
+            window.history.pushState({ view: resolved.view, subMode: nextSubMode }, "", newUrl);
+          }
+        } catch {
+          // ignore history state exceptions in sandboxed contexts
         }
-      } catch {
-        // ignore history state exceptions in sandboxed contexts
       }
     }
   },

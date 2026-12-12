@@ -96,8 +96,10 @@ function StatChip({
 
 export function DashboardView({
   activeOrLastToolId,
+  suppressHeroH1 = false,
 }: {
   activeOrLastToolId?: string | null;
+  suppressHeroH1?: boolean;
 } = {}) {
   const { state, bootMs } = useFFmpegEngine();
   const { items, totalBytes } = useVault();
@@ -154,41 +156,33 @@ export function DashboardView({
     <div className="flex flex-col gap-10">
       {/* hero ------------------------------------------------------------ */}
       <section className="space-y-5 text-center pt-2 sm:pt-4">
-        <motion.p
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          custom={0.05}
-          className="mx-auto w-fit rounded-full border border-border/70 bg-card/50 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground backdrop-blur"
-        >
+        <p className="mx-auto w-fit rounded-full border border-border/70 bg-card/50 px-4 py-1.5 font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground backdrop-blur">
           webassembly · zero-upload · cross-platform
-        </motion.p>
+        </p>
 
-        <motion.h1
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          custom={0.15}
-          className="font-display text-fluid-hero font-black uppercase leading-[1.04] tracking-tight text-foreground"
-        >
-          One toolkit.
-          <br />
-          <span className="bg-gradient-to-r from-primary via-plasma to-neon bg-clip-text text-transparent">
-            Total control.
-          </span>
-        </motion.h1>
+        {suppressHeroH1 ? (
+          <p className="font-display text-fluid-hero font-black uppercase leading-[1.04] tracking-tight text-foreground">
+            One toolkit.
+            <br />
+            <span className="bg-gradient-to-r from-primary via-plasma to-neon bg-clip-text text-transparent">
+              Total control.
+            </span>
+          </p>
+        ) : (
+          <h1 className="font-display text-fluid-hero font-black uppercase leading-[1.04] tracking-tight text-foreground">
+            One toolkit.
+            <br />
+            <span className="bg-gradient-to-r from-primary via-plasma to-neon bg-clip-text text-transparent">
+              Total control.
+            </span>
+          </h1>
+        )}
 
-        <motion.p
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          custom={0.25}
-          className="mx-auto max-w-xl text-fluid-sm sm:text-fluid-base leading-relaxed text-muted-foreground px-2"
-        >
+        <p className="mx-auto max-w-xl text-fluid-sm sm:text-fluid-base leading-relaxed text-muted-foreground px-2">
           Convert video, engineer audio, forge documents, capture your screen and
           vault the results — all processed locally by a WebAssembly engine that
           never ships a byte to a server.
-        </motion.p>
+        </p>
 
         {/* Above-the-fold Primary CTAs using Tactile Spring Button */}
         <motion.div

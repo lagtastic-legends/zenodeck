@@ -231,7 +231,13 @@ function ToolView({ toolId, hideHeader = true }: { toolId: string; hideHeader?: 
   );
 }
 
-export function AppShell() {
+export function AppShell({
+  initialRoute,
+  seoSlot,
+}: {
+  initialRoute?: { view: string; subMode?: string | null; aliasId?: string | null };
+  seoSlot?: React.ReactNode;
+} = {}) {
   useEffect(() => {
     let capSub: Promise<{ remove: () => Promise<void> }> | null = null;
     if (Capacitor.isNativePlatform()) {
@@ -306,20 +312,23 @@ export function AppShell() {
   useEffect(() => {
     setHydrated(true);
   }, []);
-  const isToolActive = Boolean(view && view !== "dashboard" && view !== "auth-gateway");
-  const currentToolMeta = isToolActive ? TOOL_REGISTRY.find((t) => t.id === view) : null;
+  const effectiveView = !hydrated && initialRoute ? initialRoute.view : view;
+  const effectiveSubMode = !hydrated && initialRoute ? (initialRoute.subMode ?? null) : activeSubMode;
+  const effectiveAliasId = !hydrated && initialRoute ? (initialRoute.aliasId ?? null) : activeAliasId;
+  const isToolActive = Boolean(effectiveView && effectiveView !== "dashboard" && effectiveView !== "auth-gateway");
+  const currentToolMeta = isToolActive ? TOOL_REGISTRY.find((t) => t.id === effectiveView) : null;
 
   useEffect(() => {
-    if (isToolActive && view) {
-      setLastAnimatedToolId(view);
+    if (isToolActive && effectiveView) {
+      setLastAnimatedToolId(effectiveView);
       useRecentToolsStore.getState().recordLaunch({
-        toolId: view,
-        subMode: activeSubMode,
-        aliasId: activeAliasId,
-        label: currentToolMeta?.name ?? view,
+        toolId: effectiveView,
+        subMode: effectiveSubMode,
+        aliasId: effectiveAliasId,
+        label: currentToolMeta?.name ?? effectiveView,
       });
     }
-  }, [isToolActive, view, activeSubMode, activeAliasId, currentToolMeta?.name]);
+  }, [isToolActive, effectiveView, effectiveSubMode, effectiveAliasId, currentToolMeta?.name]);
   const { isOpen: isAiOpen, toggleOpen: toggleAi } = useAiStore();
   const { mode, user } = useAuth();
   const isGuest =
@@ -327,7 +336,7 @@ export function AppShell() {
     (localStorage.getItem("omni_guest_session") === "true" ||
       sessionStorage.getItem("omni_guest_session") === "true" ||
       user?.isGuest === true);
-  const isLoginScreen = (mode === "configured" && !user && !isGuest) || view === "auth-gateway";
+  const isLoginScreen = (mode === "configured" && !user && !isGuest) || effectiveView === "auth-gateway";
 
   useEffect(() => {
     (window as any).__omni_navigate = navigate;
@@ -335,6 +344,14 @@ export function AppShell() {
 
     // Deep link routing: navigate directly to keyboard-deck if ?pair= param is in URL
     if (typeof window !== "undefined") {
+      if (initialRoute) {
+        navigate(initialRoute.aliasId || initialRoute.view, {
+          replace: true,
+          subMode: initialRoute.subMode ?? null,
+          skipHistoryUpdate: true,
+        });
+      }
+
       const syncDeepLink = () => {
         const params = new URLSearchParams(window.location.search);
         if (params.has("pair")) {
@@ -344,12 +361,14 @@ export function AppShell() {
         const deep = resolveInitialRouteFromLocation(window.location.search, window.location.hash);
         if (deep.view !== "dashboard") {
           navigate(deep.aliasId || deep.view, { replace: true, subMode: deep.subMode });
-        } else if (window.location.hash === "" && useNavStore.getState().view !== "dashboard") {
+        } else if (!initialRoute && window.location.hash === "" && useNavStore.getState().view !== "dashboard") {
           useNavStore.getState().forceReset();
         }
       };
 
-      syncDeepLink();
+      if (!initialRoute) {
+        syncDeepLink();
+      }
 
       // Android ACTION_SEND shared URL routing: open Media Studio
       if ((window as any).__zenodeck_pending_shared_url) {
@@ -369,7 +388,7 @@ export function AppShell() {
         window.removeEventListener("zenodeck:shared-url", handleSharedUrl);
       };
     }
-  }, [navigate]);
+  }, [navigate, initialRoute]);
 
   useEffect(() => {
     if (isAiOpen) {
@@ -418,7 +437,7 @@ export function AppShell() {
               tabIndex={-1}
               className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 py-4 sm:px-6 sm:py-8 pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8 focus:outline-none"
             >
-              {view === "auth-gateway" ? (
+              {effectiveView === "auth-gateway" ? (
                 <ToolShell toolId="auth-gateway">
                   <AuthGateway />
                 </ToolShell>
@@ -440,14 +459,18 @@ export function AppShell() {
                       }}
                       className="flex-1 w-full"
                     >
-                      <DashboardView activeOrLastToolId={isToolActive ? view : lastAnimatedToolId} />
+                      <DashboardView
+                        activeOrLastToolId={isToolActive ? effectiveView : lastAnimatedToolId}
+                        suppressHeroH1={Boolean(initialRoute)}
+                      />
                     </motion.div>
 
                     {/* 120fps Shared FLIP Tool Launch Shell */}
                     <ToolLaunchShell
-                      toolId={isToolActive ? view : null}
-                      title={currentToolMeta?.name ?? (view ? view.toUpperCase() : "")}
+                      toolId={isToolActive ? effectiveView : null}
+                      title={currentToolMeta?.name ?? (effectiveView ? effectiveView.toUpperCase() : "")}
                       subtitle={currentToolMeta?.description}
+                      skipDeferredSkeleton={Boolean(initialRoute)}
                       icon={
                         currentToolMeta ? (
                           <currentToolMeta.icon className="h-5 w-5 text-primary" strokeWidth={1.75} />
@@ -456,14 +479,16 @@ export function AppShell() {
                       onClose={() => reset()}
                     >
                       <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
-                        <ToolErrorBoundary toolId={view}>
-                          <ToolView toolId={view} hideHeader={true} />
+                        <ToolErrorBoundary toolId={effectiveView}>
+                          <ToolView toolId={effectiveView} hideHeader={true} />
                         </ToolErrorBoundary>
                       </div>
+                      {seoSlot}
                     </ToolLaunchShell>
                   </div>
                 </AuthGuard>
               )}
+              {!isToolActive ? seoSlot : null}
             </main>
 
             {/* Desktop Footer inside middle scroll container */}

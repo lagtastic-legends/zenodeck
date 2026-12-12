@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, Lock, HardDrive, Cpu, ArrowLeft } from "lucide-react";
+import { canonicalUrl } from "@/config/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "ZenoDeck enforces a zero-upload architecture. Learn how your files remain 100% on your device with WebAssembly.",
   alternates: {
-    canonical: "/privacy",
+    canonical: "/privacy/",
   },
   openGraph: {
-    title: "Privacy Policy | ZENODECK",
+    title: "Privacy Policy | ZenoDeck",
     description: "Zero uploads. Zero servers. Total data privacy.",
-    url: "https://omni-tool-two.vercel.app/privacy",
+    url: canonicalUrl("/privacy/"),
   },
 };
 

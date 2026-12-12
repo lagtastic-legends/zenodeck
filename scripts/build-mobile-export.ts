@@ -193,6 +193,10 @@ export function OPTIONS(_req?: any) {
 
 const fileBackups = new Map<string, string>();
 let discoveredRoutes: string[] = [];
+const SEO_DYNAMIC_PAGES = [
+  path.join(PROJECT_ROOT, "src", "app", "tools", "[slug]", "page.tsx"),
+  path.join(PROJECT_ROOT, "src", "app", "category", "[category]", "page.tsx"),
+];
 let isRestored = false;
 
 function getBackupFileName(filePath: string): string {
@@ -226,7 +230,16 @@ function backupAndSubstituteRoutes(): void {
     fs.writeFileSync(filePath, STATIC_STUB_CONTENT, "utf8");
   }
 
-  console.log(`▸ [mobile-export] Substituted ${fileBackups.size} routes with static stubs.`);
+  for (const seoPage of SEO_DYNAMIC_PAGES) {
+    if (!fs.existsSync(seoPage)) continue;
+    const originalContent = fs.readFileSync(seoPage, "utf8");
+    fileBackups.set(seoPage, originalContent);
+    const diskBackupPath = path.join(BACKUP_DIR, getBackupFileName(seoPage));
+    fs.writeFileSync(diskBackupPath, originalContent, "utf8");
+    fs.unlinkSync(seoPage);
+  }
+
+  console.log(`▸ [mobile-export] Substituted ${discoveredRoutes.length} API routes and stashed dynamic SEO pages.`);
 }
 
 function restoreOriginalRoutes(): void {
@@ -245,7 +258,7 @@ function restoreOriginalRoutes(): void {
 
   // Also check if any disk backups exist in case in-memory was empty
   if (fileBackups.size === 0 && fs.existsSync(BACKUP_DIR)) {
-    for (const filePath of discoveredRoutes) {
+    for (const filePath of [...discoveredRoutes, ...SEO_DYNAMIC_PAGES]) {
       const backupFileName = getBackupFileName(filePath);
       const diskBackupPath = path.join(BACKUP_DIR, backupFileName);
       if (fs.existsSync(diskBackupPath)) {

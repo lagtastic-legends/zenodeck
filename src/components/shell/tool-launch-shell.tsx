@@ -31,6 +31,7 @@ export interface ToolLaunchShellProps {
   icon?: React.ReactNode;
   onClose: () => void;
   headerActions?: React.ReactNode;
+  skipDeferredSkeleton?: boolean;
   children: React.ReactNode;
 }
 
@@ -41,9 +42,10 @@ export function ToolLaunchShell({
   icon,
   onClose,
   headerActions,
+  skipDeferredSkeleton = false,
   children,
 }: ToolLaunchShellProps) {
-  const [isWorkspaceHydrated, setIsWorkspaceHydrated] = useState(false);
+  const [isWorkspaceHydrated, setIsWorkspaceHydrated] = useState(skipDeferredSkeleton);
   const activeSubMode = useNavStore((s) => s.activeSubMode);
 
   // Left-to-right mobile edge swipe gesture engine
@@ -70,7 +72,13 @@ export function ToolLaunchShell({
 
   useEffect(() => {
     if (!toolId) {
-      setIsWorkspaceHydrated(false);
+      setIsWorkspaceHydrated(skipDeferredSkeleton);
+      dragY.set(0);
+      return;
+    }
+
+    if (skipDeferredSkeleton) {
+      setIsWorkspaceHydrated(true);
       dragY.set(0);
       return;
     }

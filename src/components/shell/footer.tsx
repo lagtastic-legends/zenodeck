@@ -94,21 +94,49 @@ export function AppFooter() {
             </a>
             <span className="text-border">·</span>
             <Link
-              href="/privacy"
+              href="/tools/"
+              className="text-primary hover:underline transition-colors"
+            >
+              All 845 Tools
+            </Link>
+            <span className="text-border">·</span>
+            <Link
+              href="/category/pdf/"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              PDF Tools
+            </Link>
+            <span className="text-border">·</span>
+            <Link
+              href="/category/media/"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Media &amp; Audio
+            </Link>
+            <span className="text-border">·</span>
+            <Link
+              href="/category/code/"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Dev &amp; Code
+            </Link>
+            <span className="text-border">·</span>
+            <Link
+              href="/privacy/"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
               Privacy Policy
             </Link>
             <span className="text-border">·</span>
             <Link
-              href="/terms"
+              href="/terms/"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
               Terms of Service
             </Link>
             <span className="text-border">·</span>
             <Link
-              href="/thank-you"
+              href="/thank-you/"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
               Status
