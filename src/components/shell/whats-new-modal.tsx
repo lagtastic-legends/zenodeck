@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Image as ImageIcon,
   Layers,
+  Globe,
 } from "lucide-react";
 import { APP_VERSION } from "@/config/version";
 import { useNavStore } from "@/lib/navigation/nav-store";
@@ -59,7 +60,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save, High-Fidelity ASCII Studio
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -152,6 +153,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<Globe className="size-4.5 text-sky-400" />}
+          title="Search Engine SEO &amp; Direct URLs"
+          badge="v1.0.49 ✨"
+          description="914 crawlable SSR/ISR pages across /tools/ and 12 /category/ hubs with Schema.org JSON-LD, Hero LCP fix, 1200×630 OG card &amp; IndexNow discovery."
+          accentClass="bg-sky-500/15 text-sky-400 border border-sky-500/30"
+          badgeClass="bg-sky-500/15 text-sky-300 border border-sky-500/30"
+        />
+
+        <FeatureCard
           icon={<Layers className="size-4.5 text-emerald-400" />}
           title="845+ Local Tools &amp; 60 Studios"
           badge="v1.0.48 ✨"
@@ -176,15 +186,6 @@ export function WhatsNewModal() {
           description="Shared SSRF redirect guard across media streams, transactional CSPRNG pairing &amp; bounded uploads, clean hook lifecycles, fail-fast MP4 demuxing &amp; lint hygiene sweep."
           accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
           badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
-        />
-
-        <FeatureCard
-          icon={<ImageIcon className="size-4.5 text-amber-400" />}
-          title="High-Fidelity ASCII Studio"
-          badge="v1.0.45 ✨"
-          description="Unified Rec. 709 offscreen engine with 2×4 Braille HD, Floyd-Steinberg dithering, 5 terminal themes, 24-bit TrueColor RGB toggle &amp; balanced Gallery."
-          accentClass="bg-amber-500/15 text-amber-400 border border-amber-500/30"
-          badgeClass="bg-amber-500/15 text-amber-300 border border-amber-500/30"
         />
       </div>
     </ZenoModal>

@@ -5,6 +5,17 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.49] — 2026-12-12
+
+### 🌐 Google, Brave Search & IndexNow Technical SEO Architecture (`914` Sitemap URLs)
+- **Crawlable Direct Tool & Category Landing Pages (`src/app/tools/page.tsx`, `src/app/tools/[slug]/page.tsx`, `src/app/category/[category]/page.tsx`, `src/components/seo/tools-directory-filter.tsx`)**:
+  - Migrated tool discovery from unindexable client `#hash` fragments to real SSR/ISR routes: `/tools/` (complete 845-tool searchable HTML directory), `12` statically pre-rendered `/category/[category]/` pillar hubs, and `/tools/[slug]/` covering `898` unique tool `<title>` entries (`72` pre-rendered flagship routes via `generateStaticParams()` + Edge ISR `dynamicParams = true`, `revalidate = 86400`).
+  - Mounted the interactive tool workspace directly inside `/tools/[slug]/` alongside visible SSR Technical Guides, 3-Step Offline Workflows, `<details open>` FAQs, Breadcrumbs, and Related Tools internal `<Link>` tiles (`home-client.tsx`, `nav-store.ts` `skipHistoryUpdate`, `tool-launch-shell.tsx` `skipDeferredSkeleton`, `app-shell.tsx` `suppressHeroH1`).
+- **Schema.org JSON-LD, Hero LCP, Widescreen OG Card & IndexNow (`src/config/site.ts`, `src/lib/seo/*`, `src/app/opengraph-image.tsx`, `src/app/api/indexnow/route.ts`, `scripts/submit-indexnow.ts`)**:
+  - Centralized `SITE_URL` (`NEXT_PUBLIC_SITE_URL` override), trailing-slash `canonicalUrl()` parity (`trailingSlash: true`), search engine verification meta tags (`google`, `msvalidate.01`, `yandex`), global `WebSite` (`SearchAction`), `Organization`, `WebApplication`, `BreadcrumbList`, `FAQPage`, and `CollectionPage` JSON-LD serializers escaping `<` (`\u003c`).
+  - Added static `1200×630` dark-obsidian `/opengraph-image`, removed Framer initial `opacity: 0` blocking on hero `<h1>` in `dashboard-view.tsx`, set `noindex` on `/thank-you/`, exposed sitewide crawlable category/directory `<Link>` tags on `/` & `footer.tsx`, upgraded `sitemap.ts` (`4` -> `914` URLs) & `robots.ts` (`Googlebot`, `Bingbot`, `*`), added `/api/indexnow` + `public/zenodeck845tools00indexnowkey2026.txt` + `submit-indexnow.ts`, and updated `build-mobile-export.ts` to cleanly stash/restore dynamic SEO pages during Capacitor Android builds.
+  - Added `scripts/test-seo-architecture.ts` and `scripts/test-v1-0-49-release.ts` to `test:ci`.
+
 ## [1.0.48] — 2026-12-11
 
 ### 🚀 845 Local Tools Across 60 Consolidated Studios (Waves 0–4 Complete)
