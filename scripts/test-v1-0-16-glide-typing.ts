@@ -17,7 +17,7 @@ import {
   setGestureTyping,
   getGestureTyping,
 } from "../src/lib/zenodeck-bridge";
-import { APP_VERSION } from "../src/config/version";
+import { APP_VERSION, isNewerVersion } from "../src/config/version";
 
 let passed = 0;
 let failed = 0;
@@ -54,10 +54,10 @@ async function runTests() {
 
   // 1. Version Parity Verification
   console.log("--- 1. Version Parity (v1.0.16+) ---");
-  assert(APP_VERSION >= "1.0.16", `src/config/version.ts has valid APP_VERSION (got "${APP_VERSION}")`);
-  assert(packageJson.version >= "1.0.16", `package.json has valid version (got "${packageJson.version}")`);
-  assert(/versionName "1\.0\.\d+"/.test(buildGradle), "android/app/build.gradle contains valid versionName");
-  assert(/versionCode 100\d{2}/.test(buildGradle), "android/app/build.gradle contains valid versionCode");
+  assert(!isNewerVersion("1.0.16", APP_VERSION), `src/config/version.ts has valid APP_VERSION (got "${APP_VERSION}")`);
+  assert(!isNewerVersion("1.0.16", packageJson.version), `package.json has valid version (got "${packageJson.version}")`);
+  assert(!isNewerVersion("1.0.16", buildGradle.match(/versionName "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), "android/app/build.gradle contains valid versionName");
+  assert(Number(buildGradle.match(/versionCode (\d+)/)?.[1] || 0) >= 10016, "android/app/build.gradle contains valid versionCode");
 
   // 2. Multi-Lingual Vocabulary Dictionaries
   console.log("\n--- 2. Multi-Lingual Vocabulary Dictionaries ---");

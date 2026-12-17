@@ -5,6 +5,20 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] — 2026-12-17
+
+### 🧪 898-Route Live Browser QA & Full Studio Stability Milestone
+- **End-to-End Live Chromium Verification (`898` Routes · `60` Studios · `845` Sub-Tool Modes)**:
+  - Verified all `898 / 898` indexable `/tools/[slug]/` routes across 12 categories (`HTTP 200`, `0` crashes, `0` console errors, `0` HTTP `>= 400`), hub/search/legacy hash routes, desktop/tablet/mobile responsiveness (`0px` overflow), and interactive execution with real media, PDF, CSV/XLSX, archive, and image uploads.
+- **Audio DSP Filtergraph Compiler, FX Rack & Stem Naming (`src/lib/audio-dsp.ts`, `src/hooks/useAudioProcessor.ts`, `src/lib/audio/fx-rack-engine.ts`, `src/components/audio/FXRackStudio.tsx`, `src/components/audio/StemMixerConsole.tsx`)**:
+  - Added `compileFFmpegAudioFilterArgs()` to wire mixed linear and branching (`asplit`/`amix`) FFmpeg graphs sequentially (`[0:a] -> [st_N] -> [outa]`), normalized `44100 Hz` stereo `fltp` input for `slowed-reverb` and FX Rack presets, corrected `amix` weight separators (`weights=1 1`), stopped misreporting filtergraph errors as silent media, surfaced FX Rack error alerts inline, and added optional `outputSuffix` naming (`-fx-rack`, `-${stem}-stem`).
+- **Macro Studio VFS Mount, Status & Codecs (`src/components/macros/MacroStudioView.tsx`, `src/lib/macros/pipeline-engine.ts`)**:
+  - Mounted uploaded media at `/mnt_0/<name>` matching `useMediaJob`, moved ZenoTap/success triggers into a `phase === "done"` effect so errors never falsely report `"Pushing..."`, rendered `ProcessingStatus` whenever `error` is set, stripped audio filters (`-an`) on GIF outputs, and stripped video filters (`-vn`) with audio encoder flags on WAV/MP3 targets.
+- **Data, Archives, Lossless WebP VP8L, Security/Text & Mockups (`src/components/media/drop-zone.tsx`, `src/lib/data/data-studio-engine.ts`, `src/components/tools/image-compressor.tsx`, `src/lib/imaging/lossless-worker-client.ts`, `src/lib/text/text-writing-engine.ts`, `src/lib/security/security-crypto-engine.ts`, `src/components/tools/mockup-frame-studio.tsx`)**:
+  - Fixed comma-separated MIME/`*/*` DropZone matching (`matchesAccept()`), awaited `.toBlob()` on `write-excel-file/universal` XLSX exports, cloned `Uint8Array` buffers before WASM transfers so Lossless WebP (`VP8L`) reads valid input bytes + `parseWebpChunks` dims, trimmed trailing punctuation in URL entity extraction, added 10-digit `[REDACTED_PHONE]` + userinfo URL trap checks, and defaulted `frameKind` cleanly between `frames` (`polaroid`) and `mockups` (`macos`).
+- **Media Info 400/422 Error Classification & Network-First PWA Service Worker (`src/app/api/youtube/info/route.ts`, `public/sw.js`, `scripts/*`)**:
+  - Classified invalid/unextractable media URLs to HTTP `400`/`422` instead of `500`, bumped `public/sw.js` to `zenodeck-v3.14.0` with Network-First document navigation caching, generalized semver `>=` parity checks across legacy release test scripts, and added `scripts/test-v2-0-0-release.ts` to `test:ci`.
+
 ## [1.0.49] — 2026-12-12
 
 ### 🌐 Google, Brave Search & IndexNow Technical SEO Architecture (`914` Sitemap URLs)

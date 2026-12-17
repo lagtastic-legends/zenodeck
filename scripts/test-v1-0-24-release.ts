@@ -2,7 +2,7 @@ setTimeout(() => process.exit(1), 15000).unref();
 
 import fs from "fs";
 import path from "path";
-import { APP_VERSION } from "../src/config/version";
+import { APP_VERSION, isNewerVersion } from "../src/config/version";
 
 function assert(condition: boolean, msg: string) {
   if (!condition) {
@@ -15,16 +15,16 @@ function assert(condition: boolean, msg: string) {
 console.log("=== ZENODECK & ZENOTAP v1.0.24 RELEASE VERIFICATION ===");
 
 // 1. Version Parity across sources
-assert(APP_VERSION >= "1.0.24", `src/config/version.ts has APP_VERSION >= "1.0.24" (got "${APP_VERSION}")`);
+assert(!isNewerVersion("1.0.24", APP_VERSION), `src/config/version.ts has !isNewerVersion("1.0.24", APP_VERSION) (got "${APP_VERSION}")`);
 
 const pkgPath = path.resolve(__dirname, "../package.json");
 const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
-assert(pkg.version >= "1.0.24", `package.json has version >= "1.0.24" (got "${pkg.version}")`);
+assert(!isNewerVersion("1.0.24", pkg.version), `package.json has version >= "1.0.24" (got "${pkg.version}")`);
 
 const gradlePath = path.resolve(__dirname, "../android/app/build.gradle");
 const gradle = fs.readFileSync(gradlePath, "utf-8");
-assert(/versionName "1\.0\.\d+"/.test(gradle), 'android/app/build.gradle contains valid versionName');
-assert(/versionCode 100\d{2}/.test(gradle), "android/app/build.gradle contains valid versionCode");
+assert(!isNewerVersion("1.0.24", gradle.match(/versionName "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'android/app/build.gradle contains valid versionName');
+assert(Number(gradle.match(/versionCode (\d+)/)?.[1] || 0) >= 10024, "android/app/build.gradle contains valid versionCode");
 
 // 2. CHANGELOG Verification
 const changelogPath = path.resolve(__dirname, "../CHANGELOG.md");

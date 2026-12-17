@@ -3,6 +3,7 @@ setTimeout(() => process.exit(1), 15000).unref();
 import assert from "assert";
 import fs from "fs";
 import path from "path";
+import { isNewerVersion } from "../src/config/version";
 import {
   EIGHT_D_SLOWED_REVERB_STUDIO_PRESET,
   EIGHT_D_SLOWED_REVERB_HYPNOTIC_PRESET,
@@ -17,16 +18,16 @@ const root = path.resolve(__dirname, "..");
 // 1. Version Sync
 console.log("\n[1/5] Checking version synchronization across configs...");
 const versionTs = fs.readFileSync(path.join(root, "src", "config", "version.ts"), "utf-8");
-assert(/APP_VERSION = "1\.0\.\d+"/.test(versionTs), 'src/config/version.ts has valid APP_VERSION >= 1.0.38');
+assert(!isNewerVersion("1.0.38", versionTs.match(/APP_VERSION = "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'src/config/version.ts has valid APP_VERSION >= 1.0.38');
 console.log("✅ src/config/version.ts has valid APP_VERSION >= 1.0.38");
 
 const pkgJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
-assert(pkgJson.version >= "1.0.38", 'package.json has version >= "1.0.38"');
+assert(!isNewerVersion("1.0.38", pkgJson.version), 'package.json has version >= "1.0.38"');
 console.log("✅ package.json has version >= 1.0.38");
 
 const buildGradle = fs.readFileSync(path.join(root, "android", "app", "build.gradle"), "utf-8");
-assert(/versionName "1\.0\.\d+"/.test(buildGradle), 'android/app/build.gradle contains valid versionName');
-assert(/versionCode 100\d{2}/.test(buildGradle), "android/app/build.gradle contains valid versionCode (>= 10038)");
+assert(!isNewerVersion("1.0.38", buildGradle.match(/versionName "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'android/app/build.gradle contains valid versionName');
+assert(Number(buildGradle.match(/versionCode (\d+)/)?.[1] || 0) >= 10038, "android/app/build.gradle contains valid versionCode (>= 10038)");
 console.log("✅ android/app/build.gradle contains valid versionName and versionCode (>= 10038)");
 
 // 2. Changelog & Release Notes

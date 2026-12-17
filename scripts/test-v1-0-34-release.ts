@@ -3,6 +3,7 @@ setTimeout(() => { console.error("TIMEOUT"); process.exit(1); }, 25000).unref();
 import assert from "assert";
 import fs from "fs";
 import path from "path";
+import { isNewerVersion } from "../src/config/version";
 
 console.log("=== ZENODECK & ZENOTAP v1.0.34 RELEASE VERIFICATION ===");
 
@@ -10,16 +11,16 @@ const root = path.resolve(__dirname, "..");
 
 // 1. Version Sync
 const versionTs = fs.readFileSync(path.join(root, "src", "config", "version.ts"), "utf-8");
-assert(/APP_VERSION = "1\.0\.\d+"/.test(versionTs), 'src/config/version.ts has valid APP_VERSION');
+assert(!isNewerVersion("1.0.34", versionTs.match(/APP_VERSION = "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'src/config/version.ts has valid APP_VERSION');
 console.log("✅ src/config/version.ts has valid APP_VERSION >= 1.0.34");
 
 const pkgJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
-assert(pkgJson.version >= "1.0.34", 'package.json has version >= "1.0.34"');
+assert(!isNewerVersion("1.0.34", pkgJson.version), 'package.json has version >= "1.0.34"');
 console.log("✅ package.json has version >= 1.0.34");
 
 const buildGradle = fs.readFileSync(path.join(root, "android", "app", "build.gradle"), "utf-8");
-assert(/versionName "1\.0\.\d+"/.test(buildGradle), 'android/app/build.gradle contains valid versionName');
-assert(/versionCode 100\d{2}/.test(buildGradle), "android/app/build.gradle contains valid versionCode");
+assert(!isNewerVersion("1.0.34", buildGradle.match(/versionName "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'android/app/build.gradle contains valid versionName');
+assert(Number(buildGradle.match(/versionCode (\d+)/)?.[1] || 0) >= 10034, "android/app/build.gradle contains valid versionCode");
 console.log("✅ android/app/build.gradle contains valid versionName and versionCode (>= 10034)");
 
 // 2. Changelog & Release Notes

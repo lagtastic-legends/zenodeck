@@ -3,6 +3,7 @@ setTimeout(() => { console.error("TIMEOUT"); process.exit(1); }, 20000).unref();
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { isNewerVersion } from "../src/config/version";
 import { TOOL_REGISTRY } from "../src/lib/tools/registry";
 
 console.log("=== ZENODECK & ZENOTAP v1.0.41 RELEASE VERIFICATION ===");
@@ -12,16 +13,16 @@ const root = path.resolve(__dirname, "..");
 // 1. Version Synchronization
 console.log("\n[1/4] Checking v1.0.41+ version synchronization...");
 const versionTs = fs.readFileSync(path.join(root, "src/config/version.ts"), "utf-8");
-assert(/APP_VERSION = "1\.0\.(4[1-9]|[5-9]\d|\d{3,})"/.test(versionTs), 'src/config/version.ts APP_VERSION >= "1.0.41"');
+assert(!isNewerVersion("1.0.41", versionTs.match(/APP_VERSION = "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'src/config/version.ts !isNewerVersion("1.0.41", APP_VERSION)');
 
 const pkgJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
-assert(/^1\.0\.(4[1-9]|[5-9]\d|\d{3,})$/.test(pkgJson.version), 'package.json version >= "1.0.41"');
+assert(!isNewerVersion("1.0.41", pkgJson.version), 'package.json version >= "1.0.41"');
 assert(pkgJson.scripts["test:ci"].includes("test-image-compressor-lossless.ts"), "package.json test:ci includes test-image-compressor-lossless.ts");
 assert(pkgJson.scripts["test:ci"].includes("test-v1-0-41-release.ts"), "package.json test:ci includes test-v1-0-41-release.ts");
 
 const gradle = fs.readFileSync(path.join(root, "android/app/build.gradle"), "utf-8");
-assert(/versionName "1\.0\.(4[1-9]|[5-9]\d|\d{3,})"/.test(gradle), 'build.gradle versionName >= "1.0.41"');
-assert(/versionCode (1004[1-9]|100[5-9]\d|10[1-9]\d\d|1\d{5,})/.test(gradle), "build.gradle versionCode >= 10041");
+assert(!isNewerVersion("1.0.41", gradle.match(/versionName "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0"), 'build.gradle versionName >= "1.0.41"');
+assert(Number(gradle.match(/versionCode (\d+)/)?.[1] || 0) >= 10041, "build.gradle versionCode >= 10041");
 
 const changelog = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf-8");
 assert(changelog.includes("## [1.0.41] — 2026-11-30"), "CHANGELOG.md documents [1.0.41]");

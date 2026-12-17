@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { isNewerVersion } from "../src/config/version";
 
 // 20s safety timeout
 const timer = setTimeout(() => {
@@ -103,11 +104,13 @@ async function runTests() {
 
   // 5. Verify version bump
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf-8"));
-  if (pkg.version < "1.0.13") {
+  if (isNewerVersion("1.0.13", pkg.version)) {
     throw new Error(`package.json version is ${pkg.version}, expected >= 1.0.13`);
   }
   const appGradle = fs.readFileSync(path.join(process.cwd(), "android/app/build.gradle"), "utf-8");
-  if (!/versionCode 100\d{2}/.test(appGradle) || !/versionName "1\.0\.\d+"/.test(appGradle)) {
+  const gradleCode = Number(appGradle.match(/versionCode (\d+)/)?.[1] || 0);
+  const gradleVer = appGradle.match(/versionName "(\d+\.\d+\.\d+)"/)?.[1] || "0.0.0";
+  if (gradleCode < 10013 || isNewerVersion("1.0.13", gradleVer)) {
     throw new Error("android/app/build.gradle version not valid");
   }
   console.log(`✔ Version configs verified: v${pkg.version} (>= 1.0.13).`);

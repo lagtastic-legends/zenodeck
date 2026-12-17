@@ -60,7 +60,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save, High-Fidelity ASCII Studio
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save, High-Fidelity ASCII Studio, Codebase Hardening &amp; Hygiene
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -153,6 +153,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<ShieldCheck className="size-4.5 text-cyan-400" />}
+          title="898-Route QA &amp; Engine v2.0"
+          badge="v2.0.0 ✨"
+          description="Live Chromium verification across 898 routes &amp; 60 studios: hardened Slowed+Reverb &amp; FX Rack filtergraphs, single-pass Macro VFS wiring, XLSX/VP8L lossless fixes &amp; Network-First PWA."
+          accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+          badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
+        />
+
+        <FeatureCard
           icon={<Globe className="size-4.5 text-sky-400" />}
           title="Search Engine SEO &amp; Direct URLs"
           badge="v1.0.49 ✨"
@@ -177,15 +186,6 @@ export function WhatsNewModal() {
           description="Memoized sensory hooks eliminate upload render loops, with cross-browser image decode fallback, progress stage &amp; error recovery."
           accentClass="bg-primary/15 text-primary border border-primary/30"
           badgeClass="bg-primary/15 text-primary border border-primary/30"
-        />
-
-        <FeatureCard
-          icon={<ShieldCheck className="size-4.5 text-cyan-400" />}
-          title="Codebase Hardening &amp; Hygiene"
-          badge="v1.0.46 ✨"
-          description="Shared SSRF redirect guard across media streams, transactional CSPRNG pairing &amp; bounded uploads, clean hook lifecycles, fail-fast MP4 demuxing &amp; lint hygiene sweep."
-          accentClass="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
-          badgeClass="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
         />
       </div>
     </ZenoModal>
