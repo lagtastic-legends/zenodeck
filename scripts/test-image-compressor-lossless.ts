@@ -30,6 +30,7 @@ import {
   encodeRgbaToLosslessPng,
   extractPortableMetadata,
 } from "../src/lib/imaging/lossless-image-compressor";
+import { runLosslessImageCompression } from "../src/lib/imaging/lossless-worker-client";
 import { buildStoredZipArchive } from "../src/lib/imaging/zip-store";
 
 let passed = 0;
@@ -431,6 +432,23 @@ async function runTests() {
 
   const crossPng = await encodeRgbaToLosslessPng(4, 4, new Uint8Array(4 * 4 * 4).fill(255), { preserveMetadata: true }, { exif: exifPayload });
   check(extractPortableMetadata(crossPng).exif !== undefined, "Cross-format RGBA -> PNG archival carries portable EXIF metadata");
+
+  // Regression check: FFmpeg Transferable writeFile detaching runner buffer must NEVER corrupt originalSize/finalBytes
+  const vp8lRes = await runLosslessImageCompression(
+    new Blob([bloatedPng as unknown as BlobPart], { type: "image/png" }),
+    "sample.png",
+    { mode: "lossless-webp", preserveMetadata: true, neverLarger: true },
+    {
+      encodeLosslessWebp: async (buf) => {
+        structuredClone(buf, { transfer: [buf.buffer] });
+        return riffBase;
+      },
+    },
+  );
+  check(
+    vp8lRes.originalSize === bloatedPng.length && vp8lRes.compressedSize > 0 && vp8lRes.bytes.length === vp8lRes.compressedSize,
+    `WebP VP8L runner preserves intact original/compressed sizes even if runner transfers input buffer (${vp8lRes.originalSize} B -> ${vp8lRes.compressedSize} B)`,
+  );
 
   const zipArchive = buildStoredZipArchive([
     { name: corePng.filename, bytes: corePng.bytes },

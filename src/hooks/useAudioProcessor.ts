@@ -27,6 +27,7 @@ import {
   type AudioEffectType,
   type AudioFormat,
   audioOutputArgs,
+  compileFFmpegAudioFilterArgs,
   getAudioFilterGraph,
 } from "@/lib/audio-dsp";
 import {
@@ -62,6 +63,7 @@ export interface AudioProcessOptions {
   kbps?: number;
   sampleRate?: number;
   customFilterArgs?: string[];
+  outputSuffix?: string;
 }
 
 export function useAudioProcessor() {
@@ -150,6 +152,7 @@ export function useAudioProcessor() {
       kbps = 320,
       sampleRate,
       customFilterArgs,
+      outputSuffix,
     }: AudioProcessOptions): Promise<AudioProcessResult | null> => {
       // 1. Guard against re-entrant calls
       if (busyRef.current) {
@@ -272,18 +275,15 @@ export function useAudioProcessor() {
             ? customFilterArgs
             : getAudioFilterGraph(effect, effectParams);
         const outArgs = audioOutputArgs(outputFormat, kbps);
-
-        const hasComplexFilter = filters.some((f) => f.includes("[") || f.includes(";"));
-        const execArgs: string[] = ["-i", virtualInputPath, "-vn"];
-        if (hasComplexFilter) {
-          const filterComplex = filters.join(";");
-          execArgs.push("-filter_complex", filterComplex, "-map", "[outa]");
-        } else if (filters.length > 0) {
-          execArgs.push("-af", filters.join(","));
-        } else {
-          execArgs.push("-af", "anull");
-        }
-        execArgs.push(...outArgs, outputPath);
+        const filterArgs = compileFFmpegAudioFilterArgs(filters);
+        const execArgs: string[] = [
+          "-i",
+          virtualInputPath,
+          "-vn",
+          ...filterArgs,
+          ...outArgs,
+          outputPath,
+        ];
 
         // Yield again before heavy CPU/WASM computation to give RenderThread breathing room
         setPhase("processing");
@@ -309,9 +309,14 @@ export function useAudioProcessor() {
         try {
           const exitCode = await activeEngine.exec(execArgs);
           if (exitCode !== 0) {
-            const isSilentStream = capturedLogs.some((l) =>
-              /does not contain any stream|matches no streams|Cannot find a matching stream|filter.*matching stream was not found|Stream map '0:a'/i.test(l)
+            const isFilterError = capturedLogs.some((l) =>
+              /unlabeled input pad|No such filter|Error initializing filter|Filtergraph/i.test(l)
             );
+            const isSilentStream =
+              !isFilterError &&
+              capturedLogs.some((l) =>
+                /does not contain any stream|matches no streams|Cannot find a matching stream|filter.*matching stream was not found|Stream map '0:a'/i.test(l)
+              );
             if (isSilentStream) {
               throw new Error("The source file contains no audio stream to edit (silent or video-only media).");
             }
@@ -343,7 +348,7 @@ export function useAudioProcessor() {
         const finalUrl = URL.createObjectURL(finalBlob);
         blobUrlsRef.current.push(finalUrl);
 
-        const outName = `${baseName(file.name)}-${effect}.${outputFormat}`;
+        const outName = `${baseName(file.name)}-${outputSuffix || effect}.${outputFormat}`;
         const finalResult: AudioProcessResult = {
           name: outName,
           blob: finalBlob,

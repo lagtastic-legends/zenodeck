@@ -325,7 +325,11 @@ export async function buildXlsxBlobFromRows(rows: Record<string, unknown>[]): Pr
       }),
     ),
   ];
-  return (await writeXlsxFile(sheetData)) as unknown as Blob;
+  const result = await writeXlsxFile(sheetData);
+  if (result && typeof (result as { toBlob?: () => Promise<Blob> }).toBlob === "function") {
+    return await (result as { toBlob: () => Promise<Blob> }).toBlob();
+  }
+  return result as unknown as Blob;
 }
 
 export async function readXlsxBufferToRows(file: File | Blob): Promise<Record<string, unknown>[]> {

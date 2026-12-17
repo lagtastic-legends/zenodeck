@@ -8,7 +8,7 @@
  * single-pass FFmpeg / WebCodecs execution graph.
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
@@ -234,17 +234,31 @@ export function MacroStudioView() {
       setZenoTapStatus(null);
 
       const srcExt = extOf(file.name) || "mp4";
+      const inputMountPoint = "/mnt_0";
       const inputVirtualName = `macro_in_${Date.now()}.${srcExt}`;
+      const inputVirtualPath = `${inputMountPoint}/${inputVirtualName}`;
       const outputExt = compiled.targetFormat;
       const outputVirtualName = `macro_out_${Date.now()}.${outputExt}`;
 
-      const ffmpegArgs = buildFFmpegArgs(compiled, inputVirtualName, outputVirtualName);
+      const ffmpegArgs = buildFFmpegArgs(compiled, inputVirtualPath, outputVirtualName);
+
+      const outputMime =
+        outputExt === "gif"
+          ? "image/gif"
+          : outputExt === "wav"
+            ? "audio/wav"
+            : outputExt === "mp3"
+              ? "audio/mpeg"
+              : outputExt === "webm"
+                ? "video/webm"
+                : "video/mp4";
 
       const jobSpec = {
         inputFiles: [
           {
             file,
             name: inputVirtualName,
+            mountPoint: inputMountPoint,
           },
         ],
         passes: [
@@ -256,27 +270,33 @@ export function MacroStudioView() {
         read: [
           {
             path: outputVirtualName,
-            mime: outputExt === "gif" ? "image/gif" : outputExt === "wav" ? "audio/wav" : "video/mp4",
+            mime: outputMime,
             name: `zenomacro_${Date.now()}.${outputExt}`,
           },
         ],
-        cleanup: [inputVirtualName, outputVirtualName],
+        cleanup: [outputVirtualName],
       };
 
       await run(jobSpec);
-
-      sensory.triggerSuccess();
-
-      // If user enabled ZenoTap push and output format is GIF
-      if (compiled.hasZenoTapPush && outputExt === "gif") {
-        setZenoTapStatus("Pushing to ZenoTap Android Keyboard Deck…");
-        // Outputs will be available in next tick
-      }
     } catch (err) {
       console.error("Macro pipeline failed:", err);
       sensory.triggerError();
     }
   }, [file, compiled, run, sensory]);
+
+  useEffect(() => {
+    if (error || phase === "error") {
+      sensory.triggerError();
+      setZenoTapStatus(null);
+      return;
+    }
+    if (phase === "done" && outputs.length > 0) {
+      sensory.triggerSuccess();
+      if (compiled.hasZenoTapPush && compiled.targetFormat === "gif") {
+        setZenoTapStatus("Ready for ZenoTap Keyboard Deck — click Sync below to push.");
+      }
+    }
+  }, [phase, error, outputs.length, compiled.hasZenoTapPush, compiled.targetFormat, sensory]);
 
   // Handle post-execution ZenoTap push if configured
   const handlePushToZenoTap = useCallback(async (blob: Blob, name: string) => {
@@ -754,7 +774,7 @@ export function MacroStudioView() {
           )}
         </button>
 
-        {busy && (
+        {(busy || Boolean(error)) && (
           <ProcessingStatus
             phase={phase}
             progress={progress}

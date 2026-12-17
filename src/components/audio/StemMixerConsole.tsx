@@ -291,6 +291,7 @@ export function StemMixerConsole({
       outputFormat: format,
       kbps: Number(kbps),
       customFilterArgs: filters,
+      outputSuffix: `${stem}-stem`,
     });
   };
 

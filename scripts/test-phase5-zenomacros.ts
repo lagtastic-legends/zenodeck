@@ -188,6 +188,19 @@ async function runTests() {
   }
   console.log(`✓ Test 7 passed: All ${nodeTypes.length} node types generated with default configs.`);
 
+  // TEST 8: GIF Audio-Filter Stripping & /mnt_0 Virtual Mount Paths
+  console.log("\n[Test 8] GIF Audio Stripping & Mounted Input Paths");
+  const gifWithSpeed = compileMacroPipeline([
+    createDefaultNode("speed"),
+    { id: "n-fmt", type: "format-convert", enabled: true, config: { format: "gif", fps: 12 } },
+  ]);
+  assert(gifWithSpeed.audioFilters.length === 0, "GIF target must strip audio filters");
+  assert(gifWithSpeed.outputArgs.includes("-an"), "GIF target must include -an");
+  const mountedArgs = buildFFmpegArgs(gifWithSpeed, "/mnt_0/macro_in.mp4", "macro_out.gif");
+  assert(mountedArgs[1] === "/mnt_0/macro_in.mp4", "Mounted input path preserved cleanly");
+  assert(compiledAudio.outputArgs.includes("-vn") && compiledAudio.outputArgs.includes("pcm_s16le"), "WAV target adds -vn and pcm_s16le");
+  console.log("✓ Test 8 passed: GIF audio stripping & /mnt_0 path wiring verified.");
+
   console.log("\n========================================================");
   console.log("ALL 7 PHASE 5 ZENOMACROS TESTS PASSED (100%)");
   console.log("========================================================");

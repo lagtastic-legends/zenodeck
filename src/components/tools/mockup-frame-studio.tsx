@@ -48,7 +48,9 @@ export function MockupFrameStudio() {
   const [output, setOutput] = useState<JobOutput | null>(null);
 
   // Mockup / Frame state
-  const [frameKind, setFrameKind] = useState<"browser" | "macos" | "windows" | "phone" | "polaroid" | "passport">("macos");
+  const [frameKind, setFrameKind] = useState<"browser" | "macos" | "windows" | "phone" | "polaroid" | "passport">(
+    () => (mode === "frames" ? "polaroid" : "macos"),
+  );
   const [bgTheme, setBgTheme] = useState<"obsidian" | "sunset" | "aurora">("obsidian");
   const [paddingPx, setPaddingPx] = useState(56);
   const [cornerRadius, setCornerRadius] = useState(20);
@@ -289,6 +291,11 @@ export function MockupFrameStudio() {
       activeMode={mode}
       onChangeMode={(m) => {
         setMode(m);
+        if (m === "frames" && frameKind !== "polaroid" && frameKind !== "passport") {
+          setFrameKind("polaroid");
+        } else if (m === "mockups" && (frameKind === "polaroid" || frameKind === "passport")) {
+          setFrameKind("macos");
+        }
         clearOutput();
         setError(null);
       }}

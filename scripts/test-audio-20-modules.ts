@@ -9,6 +9,7 @@ import fs from "fs";
 import path from "path";
 import {
   buildTrimmerFilter,
+  compileFFmpegAudioFilterArgs,
   getAudioFilterGraph,
   getDefaultAudioParams,
   EQ_FREQUENCIES,
@@ -16,6 +17,8 @@ import {
 } from "../src/lib/audio-dsp";
 import {
   DEFAULT_FX_RACK_CONFIG,
+  EIGHT_D_SLOWED_REVERB_STUDIO_PRESET,
+  SLOWED_REVERB_STUDIO_PRESET,
   buildFXRackFilterChain,
 } from "../src/lib/audio/fx-rack-engine";
 import {
@@ -153,6 +156,42 @@ async function runVerification() {
   const slowedReverb = getAudioFilterGraph("slowed-reverb", { speed: 0.85 });
   if (!slowedReverb.some((f) => f.includes("atempo=0.8500")) || !slowedReverb.some((f) => f.includes("aecho="))) {
     throw new Error("Slowed reverb filter missing atempo or aecho");
+  }
+
+  // Verify compileFFmpegAudioFilterArgs wires mixed linear + split/amix graphs cleanly
+  const slowedPitchDropArgs = compileFFmpegAudioFilterArgs(
+    getAudioFilterGraph("slowed-reverb", { speed: 0.87, preservePitch: false })
+  );
+  if (
+    slowedPitchDropArgs[0] !== "-filter_complex" ||
+    !slowedPitchDropArgs[1].startsWith("[0:a]aformat=") ||
+    !slowedPitchDropArgs[1].endsWith("[outa]") ||
+    !slowedPitchDropArgs.includes("-map") ||
+    slowedPitchDropArgs[3] !== "[outa]"
+  ) {
+    throw new Error(`Invalid slowed-reverb filter_complex compilation: ${JSON.stringify(slowedPitchDropArgs)}`);
+  }
+
+  const fxSlowedArgs = compileFFmpegAudioFilterArgs(
+    buildFXRackFilterChain(SLOWED_REVERB_STUDIO_PRESET)
+  );
+  if (
+    fxSlowedArgs[0] !== "-filter_complex" ||
+    !fxSlowedArgs[1].includes("[st_1];[st_1]asplit=2") ||
+    !fxSlowedArgs[1].endsWith("[outa]")
+  ) {
+    throw new Error(`Invalid FX Rack Slowed+Reverb compilation: ${JSON.stringify(fxSlowedArgs)}`);
+  }
+
+  const fx8dSlowedArgs = compileFFmpegAudioFilterArgs(
+    buildFXRackFilterChain(EIGHT_D_SLOWED_REVERB_STUDIO_PRESET)
+  );
+  if (
+    fx8dSlowedArgs[0] !== "-filter_complex" ||
+    !fx8dSlowedArgs[1].includes("[bass_mono][spatial_orbit]amix=inputs=2:weights=1 1:normalize=0[st_2];[st_2]asplit=2[dry][wet]") ||
+    !fx8dSlowedArgs[1].endsWith("[outa]")
+  ) {
+    throw new Error(`Invalid FX Rack 8D+Slowed+Reverb compilation: ${JSON.stringify(fx8dSlowedArgs)}`);
   }
 
   console.log("✓ DSP filtergraphs verified");

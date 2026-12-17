@@ -27,6 +27,8 @@ import {
   buildCsvPivotSummary,
   computeStatisticsSummary,
   computeLinearRegression,
+  buildXlsxBlobFromRows,
+  readXlsxBufferToRows,
 } from "../src/lib/data/data-studio-engine";
 import {
   encryptBytesAesGcm,
@@ -86,6 +88,12 @@ async function main() {
   assert.equal(st.median, 25);
   assert.equal(computeLinearRegression([{ x: 1, y: 2 }, { x: 2, y: 4 }]).slope, 2);
 
+  // Real XLSX workbook blob export & read-back round-trip
+  const xlsxBlob = await buildXlsxBlobFromRows([{ id: 1, name: "Alice" }]);
+  assert.ok(xlsxBlob instanceof Blob && xlsxBlob.size > 500, `Expected valid XLSX blob >500 B, got ${xlsxBlob.size}`);
+  const xlsxBack = await readXlsxBufferToRows(xlsxBlob);
+  assert.deepEqual(xlsxBack, [{ id: 1, name: "Alice" }]);
+
   // 3. Security AEAD AES-256-GCM, Hashing, JWT & TOTP
   const plain = new TextEncoder().encode("secret zenodeck payload");
   const cipher = await encryptBytesAesGcm(plain, "strong-key");
@@ -101,7 +109,13 @@ async function main() {
   assert.equal(generateTotpCode("JBSWY3DPEHPK3PXP").token.length, 6);
   assert.equal(isValidLuhnNumber("4532015112830366"), true);
   assert.equal(detectHomoglyphAndUrlRisk("https://раypal.com").mixedScripts, true);
-  assert.ok(redactSensitivePii("Contact alice@example.com").includes("[REDACTED_EMAIL]"));
+  assert.ok(
+    detectHomoglyphAndUrlRisk("Check https://user:pass@xn--pple-43d.com/login").warnings.some((w) =>
+      w.includes("userinfo"),
+    ),
+  );
+  assert.ok(redactSensitivePii("Contact alice@example.com or 555-123-4567").includes("[REDACTED_EMAIL]"));
+  assert.ok(redactSensitivePii("Call 555-123-4567").includes("[REDACTED_PHONE]"));
 
   console.log("✅ PASSED: All Wave 2 Developer, Data, Statistics, and Security/Crypto assertions passed!");
 }

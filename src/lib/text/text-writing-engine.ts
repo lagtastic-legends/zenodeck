@@ -89,14 +89,14 @@ export function cleanTextTransforms(
 }
 
 export function extractTextEntities(text: string) {
-  const uniq = (m: RegExpMatchArray | null) => [...new Set(m ?? [])];
+  const uniq = (items: string[] | null | undefined) => [...new Set(items ?? [])];
   const mentions: string[] = [];
   for (const m of text.matchAll(/(?:^|[^A-Za-z0-9._%+-])(@[a-zA-Z0-9_.-]+)/g)) {
     if (m[1]) mentions.push(m[1]);
   }
   return {
     emails: uniq(text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g)),
-    urls: uniq(text.match(/https?:\/\/[^\s<>"')\]]+/g)),
+    urls: uniq(text.match(/https?:\/\/[^\s<>"')\]]+/g)?.map((u) => u.replace(/[.,;:!?]+$/, ""))),
     phones: uniq(text.match(/(?:\+?\d{1,3}[\s-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/g)),
     hashtags: uniq(text.match(/#[a-zA-Z0-9_]+/g)),
     mentions: [...new Set(mentions)],

@@ -59,6 +59,7 @@ export function FXRackStudio({
   const {
     busy,
     currentPassLabel,
+    error,
     result,
     processAudio,
   } = useAudioProcessor();
@@ -360,6 +361,7 @@ export function FXRackStudio({
       outputFormat: format,
       kbps: Number(kbps),
       customFilterArgs: filters,
+      outputSuffix: "fx-rack",
     });
   };
 
@@ -851,6 +853,13 @@ export function FXRackStudio({
           {busy ? currentPassLabel || "Rendering Master..." : "Render Master FX Chain"}
         </button>
       </div>
+
+      {/* Processing Error Banner */}
+      {error && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 font-mono text-xs text-destructive">
+          <strong>FX Rack Render Error:</strong> {error}
+        </div>
+      )}
 
       {/* Result Output Card */}
       {result && (

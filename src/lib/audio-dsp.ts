@@ -286,6 +286,7 @@ export const REVERB_SPACES: Record<ReverbSpacePreset, ReverbPresetMeta> = {
     desc: "Late-night lowered pitch and tempo with lush cavernous space",
     badge: "Late Night",
     buildFilter: (sampleRate = 44100) => [
+      `aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=stereo`,
       `asetrate=${Math.round(sampleRate * 0.87)}`,
       `aresample=${sampleRate}`,
       "asplit=2[dry][wet];[wet]adelay=35|35,highpass=f=140,aecho=0.8:0.88:60|120:0.4|0.25,lowpass=f=4800,stereotools=mlev=1.0:slev=1.2,volume=-5dB[w];[dry][w]amix=inputs=2:weights=1 1:normalize=0,alimiter=limit=0.944",
@@ -333,7 +334,7 @@ export function buildVocalRemoverFilter(p: VocalRemoverParams): string[] {
   // Bass-Preserved Mode: Phase-aligned 2-pole crossover with normalize=0 to prevent -6dB amix volume drop
   const cutoff = p.bassPreserveCutoffHz ?? 140;
   return [
-    `[0:a]asplit=2[vocal_in][bass_in];[vocal_in]pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0,highpass=f=${cutoff}:p=2[vocal_clean];[bass_in]lowpass=f=${cutoff}:p=2[bass_clean];[vocal_clean][bass_clean]amix=inputs=2:weights=1|1:normalize=0,alimiter=limit=0.98[outa]`,
+    `[0:a]asplit=2[vocal_in][bass_in];[vocal_in]pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0,highpass=f=${cutoff}:p=2[vocal_clean];[bass_in]lowpass=f=${cutoff}:p=2[bass_clean];[vocal_clean][bass_clean]amix=inputs=2:weights=1 1:normalize=0,alimiter=limit=0.98[outa]`,
   ];
 }
 
@@ -386,7 +387,9 @@ export function build8DSlowedReverbFilter(options: EightDSlowedReverbOptions = {
   const hfDamping = typeof options.hfDamping === "number" ? options.hfDamping : 65;
   const lowpassHz = typeof options.lowpassHz === "number" ? options.lowpassHz : Math.max(1500, Math.round(14000 - (hfDamping / 100) * 14154));
 
-  const chain: string[] = [];
+  const chain: string[] = [
+    `aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=stereo`,
+  ];
 
   // Stage 1: Tempo Changer (Pitch drop / speed reduction)
   if (!preservePitch) {
@@ -769,7 +772,9 @@ export function getAudioFilterGraph(
       const wetGainDb = typeof params.wetGainDb === "number" ? params.wetGainDb : -5.0;
       const sampleRate = params.sampleRate || 44100;
 
-      const chain: string[] = [];
+      const chain: string[] = [
+        `aformat=sample_fmts=fltp:sample_rates=${sampleRate}:channel_layouts=stereo`,
+      ];
       if (!preservePitch) {
         chain.push(`asetrate=${Math.round(sampleRate * speed)}`);
         chain.push(`aresample=${sampleRate}`);
@@ -795,6 +800,67 @@ export function getAudioFilterGraph(
     default:
       return [];
   }
+}
+
+const isComplexSegment = (segment: string) => segment.includes("[") || segment.includes(";");
+
+/**
+ * Compiles a sequential array of linear and branching FFmpeg audio filters
+ * into valid `-af` or explicitly padded `-filter_complex ... -map [outa]` CLI args.
+ */
+export function compileFFmpegAudioFilterArgs(filters: string[]): string[] {
+  const cleaned = filters.map((f) => f.trim()).filter(Boolean);
+  if (cleaned.length === 0) {
+    return ["-af", "anull"];
+  }
+
+  if (!cleaned.some(isComplexSegment)) {
+    return ["-af", cleaned.join(",")];
+  }
+
+  if (cleaned.length === 1 && cleaned[0].startsWith("[0:a]") && cleaned[0].endsWith("[outa]")) {
+    return ["-filter_complex", cleaned[0], "-map", "[outa]"];
+  }
+
+  // Group consecutive linear filters so adjacent simple filters use "," within one chain.
+  const stages: string[] = [];
+  let linearRun: string[] = [];
+  for (const item of cleaned) {
+    if (isComplexSegment(item)) {
+      if (linearRun.length > 0) {
+        stages.push(linearRun.join(","));
+        linearRun = [];
+      }
+      stages.push(item);
+    } else {
+      linearRun.push(item);
+    }
+  }
+  if (linearRun.length > 0) {
+    stages.push(linearRun.join(","));
+  }
+
+  // Stitch stages sequentially using explicit [0:a] -> [st_N] -> [outa] pads.
+  const wired = stages.map((stage, idx) => {
+    let s = stage;
+    const isFirst = idx === 0;
+    const isLast = idx === stages.length - 1;
+
+    if (!isFirst && s.startsWith("[0:a]")) {
+      s = s.slice("[0:a]".length);
+    }
+    if (!isLast && s.endsWith("[outa]")) {
+      s = s.slice(0, -"[outa]".length);
+    }
+
+    const inPad = isFirst ? "[0:a]" : `[st_${idx}]`;
+    const outPad = isLast ? "[outa]" : `[st_${idx + 1}]`;
+    if (!s.startsWith("[")) s = `${inPad}${s}`;
+    if (!s.endsWith("]")) s = `${s}${outPad}`;
+    return s;
+  });
+
+  return ["-filter_complex", wired.join(";"), "-map", "[outa]"];
 }
 
 /* -------------------------------------------------------------------------- */

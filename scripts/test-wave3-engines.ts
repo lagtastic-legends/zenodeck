@@ -93,7 +93,7 @@ async function runWave3Tests() {
   assert.equal(cleaned, '1. "quoted" cafe\n2. alpha\n3. zeta');
 
   // 5. Entity extractors
-  const entities = extractTextEntities("Mail dev@zenodeck.app or https://zenodeck.app +1 (555) 123-4567 #offline @zeno 42");
+  const entities = extractTextEntities("Mail dev@zenodeck.app or https://zenodeck.app, +1 (555) 123-4567 #offline @zeno 42");
   assert.deepEqual(entities.emails, ["dev@zenodeck.app"]);
   assert.deepEqual(entities.urls, ["https://zenodeck.app"]);
   assert.equal(entities.phones.length, 1);

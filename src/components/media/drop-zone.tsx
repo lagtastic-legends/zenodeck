@@ -114,16 +114,33 @@ export function DropZone({
   /* Only trust probe results that belong to the current file. */
   const meta = probed && probed.file === file ? probed.meta : null;
 
-  const kindPrefix = accept.endsWith("*") ? accept.slice(0, -1) : "";
+  const matchesAccept = (f: File): boolean => {
+    const tokens = accept
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (tokens.length === 0 || tokens.includes("*") || tokens.includes("*/*")) {
+      return true;
+    }
+    const mime = f.type.toLowerCase();
+    const name = f.name.toLowerCase();
+    return tokens.some((tok) => {
+      if (tok.startsWith(".")) return name.endsWith(tok);
+      if (tok.endsWith("/*")) {
+        const prefix = tok.slice(0, -1);
+        if (mime.startsWith(prefix)) return true;
+        if (prefix === "video/" && /\.(mp4|mov|avi|mkv|webm|m4v|mpg|mpeg|wmv|3gp|ts|flv)$/i.test(name)) return true;
+        if (prefix === "audio/" && /\.(mp3|wav|m4a|aac|flac|ogg|opus|wma)$/i.test(name)) return true;
+        if (prefix === "image/" && /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|tiff?|svg|ico)$/i.test(name)) return true;
+        return false;
+      }
+      return mime === tok;
+    });
+  };
 
   const acceptFile = (f: File | undefined) => {
     if (!f || disabled) return;
-    const matchesKind =
-      !kindPrefix ||
-      f.type.startsWith(kindPrefix) ||
-      (kindPrefix === "video/" && /\.(mp4|mov|avi|mkv|webm|m4v|mpg|mpeg|wmv|3gp|ts|flv)$/i.test(f.name)) ||
-      (kindPrefix === "audio/" && /\.(mp3|wav|m4a|aac|flac|ogg|opus|wma)$/i.test(f.name));
-    if (!matchesKind) {
+    if (!matchesAccept(f)) {
       toast({
         title: "Unsupported file",
         description: `This module accepts ${accept} files.`,
@@ -314,11 +331,15 @@ export function DropZone({
         ref={inputRef}
         type="file"
         accept={
-          accept === "video/*"
-            ? "video/*,.mp4,.mov,.mkv,.avi,.webm,.m4v,.3gp,.flv,.wmv"
-            : accept === "audio/*"
-              ? "audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.wma"
-              : accept
+          accept === "*/*"
+            ? undefined
+            : accept === "video/*"
+              ? "video/*,.mp4,.mov,.mkv,.avi,.webm,.m4v,.3gp,.flv,.wmv"
+              : accept === "audio/*"
+                ? "audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.wma"
+                : accept === "video/*,audio/*"
+                  ? "video/*,audio/*,.mp4,.mov,.mkv,.avi,.webm,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus"
+                  : accept
         }
         className="sr-only"
         aria-label="Upload media file"

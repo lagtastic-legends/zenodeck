@@ -4,7 +4,7 @@
  * SharedArrayBuffer on static browser / mobile hosts by injecting COOP/COEP headers.
  */
 
-const CACHE_NAME = "zenodeck-v3.13.0";
+const CACHE_NAME = "zenodeck-v3.14.0";
 const PRECACHE_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -78,10 +78,34 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Always use Network-First for document navigations so updated builds never serve stale HTML/chunk hashes
+  if (event.request.mode === "navigate" || url.pathname === "/") {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return withCrossOriginIsolationHeaders(networkResponse);
+        })
+        .catch(() =>
+          caches.match(event.request).then((cached) =>
+            cached
+              ? withCrossOriginIsolationHeaders(cached)
+              : caches.match("/").then((fallback) =>
+                  fallback ? withCrossOriginIsolationHeaders(fallback) : fallback
+                )
+          )
+        )
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
-        // Return isolated cached asset and refresh in background if online
+        // Return isolated cached static asset and refresh in background if online
         fetch(event.request)
           .then((networkResponse) => {
             if (networkResponse && networkResponse.status === 200) {
@@ -97,12 +121,7 @@ self.addEventListener("fetch", (event) => {
           return withCrossOriginIsolationHeaders(networkResponse);
         })
         .catch(() => {
-          // Fallback to cached index for navigation requests when offline
-          if (event.request.mode === "navigate") {
-            return caches.match("/").then((indexFallback) => {
-              return indexFallback ? withCrossOriginIsolationHeaders(indexFallback) : indexFallback;
-            });
-          }
+          return caches.match("/");
         });
     })
   );

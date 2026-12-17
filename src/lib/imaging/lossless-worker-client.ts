@@ -14,6 +14,7 @@ import {
   compressImageLosslessCore,
   detectImageFormat,
   extractPortableMetadata,
+  parseWebpChunks,
   type LosslessCompressionOptions,
   type LosslessCompressionResult,
 } from "./lossless-image-compressor";
@@ -108,7 +109,7 @@ export async function runLosslessImageCompression(
   // Explicit Lossless WebP VP8L mode via FFmpeg WASM + RIFF EXIF/ICC/XMP injection
   if (options.mode === "lossless-webp" && webpRunner) {
     const ext = detected === "unknown" ? "png" : detected === "jpeg" ? "jpg" : detected;
-    const encodedRaw = await webpRunner.encodeLosslessWebp(inputBytes, ext);
+    const encodedRaw = await webpRunner.encodeLosslessWebp(new Uint8Array(inputBytes), ext);
     const wrapped =
       options.preserveMetadata !== false
         ? buildWebpRiffWithMetadata(encodedRaw, portable, true)
@@ -123,6 +124,7 @@ export async function runLosslessImageCompression(
     const outName = keepOrig ? filename : `${stem}-lossless.webp`;
     const savedBytes = Math.max(0, inputBytes.length - finalBytes.length);
     const savedPercent = inputBytes.length > 0 ? Math.round((savedBytes / inputBytes.length) * 1000) / 10 : 0;
+    const webpDims = !keepOrig && detectImageFormat(finalBytes) === "webp" ? parseWebpChunks(finalBytes) : null;
 
     return {
       bytes: finalBytes,
@@ -130,8 +132,8 @@ export async function runLosslessImageCompression(
       filename: outName,
       mime,
       format: keepOrig ? (detected === "png" || detected === "jpeg" || detected === "webp" ? detected : "unknown") : "webp",
-      width: 0,
-      height: 0,
+      width: webpDims?.width ?? 0,
+      height: webpDims?.height ?? 0,
       originalSize: inputBytes.length,
       compressedSize: finalBytes.length,
       savedBytes,

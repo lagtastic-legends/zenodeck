@@ -291,7 +291,8 @@ export function ImageCompressor() {
         const jobTag = `vp8l_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const inPath = `${jobTag}_in.${ext}`;
         const outPath = `${jobTag}_out.webp`;
-        await instance!.writeFile(inPath, inputBytes);
+        // Pass a fresh Uint8Array clone so @ffmpeg/ffmpeg Transferable writeFile cannot detach caller's buffer.
+        await instance!.writeFile(inPath, new Uint8Array(inputBytes));
         try {
           const exitCode = await instance!.exec([
             "-i", inPath,

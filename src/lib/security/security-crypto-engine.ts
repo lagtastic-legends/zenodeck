@@ -239,7 +239,7 @@ export function detectHomoglyphAndUrlRisk(input: string): {
   }
   if (/xn--/i.test(input)) warnings.push("Contains Punycode internationalized label (xn--).");
   if (/^\s*https?:\/\/(\d{1,3}\.){3}\d{1,3}/i.test(input)) warnings.push("Raw IPv4 host instead of domain name.");
-  if (/@/.test(input) && /^https?:/i.test(input)) warnings.push("Contains embedded `@` userinfo credential trap in URL.");
+  if (/https?:\/\/[^\s/]+@/i.test(input)) warnings.push("Contains embedded `@` userinfo credential trap in URL.");
   return { warnings, mixedScripts: hasLatin && hasCyrillicOrGreek };
 }
 
@@ -248,5 +248,6 @@ export function redactSensitivePii(text: string): string {
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]")
     .replace(/\b(?:\d[ -]*?){13,16}\b/g, "[REDACTED_CARD]")
     .replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[REDACTED_SSN]")
+    .replace(/\b(?:\+?\d{1,3}[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g, "[REDACTED_PHONE]")
     .replace(/\b(?:AKIA|sk-|ghp_)[A-Za-z0-9_-]{12,}\b/g, "[REDACTED_SECRET]");
 }

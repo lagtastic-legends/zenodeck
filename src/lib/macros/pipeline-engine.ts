@@ -298,6 +298,10 @@ export function compileMacroPipeline(nodes: MacroNode[]): CompiledPipeline {
           outputArgs.push("-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac");
         } else if (cfg.format === "webm") {
           outputArgs.push("-c:v", "libvpx-vp9", "-c:a", "libopus");
+        } else if (cfg.format === "wav") {
+          outputArgs.push("-vn", "-c:a", "pcm_s16le");
+        } else if (cfg.format === "mp3") {
+          outputArgs.push("-vn", "-c:a", "libmp3lame", "-b:a", "320k");
         }
         break;
       }
@@ -307,6 +311,18 @@ export function compileMacroPipeline(nodes: MacroNode[]): CompiledPipeline {
         break;
       }
     }
+  }
+
+  // Image containers like GIF do not accept audio streams or -af filters.
+  if (targetFormat === "gif") {
+    audioFilters.length = 0;
+    if (!outputArgs.includes("-an")) {
+      outputArgs.push("-an");
+    }
+  }
+  // Audio-only targets do not execute video filters.
+  if (targetFormat === "wav" || targetFormat === "mp3") {
+    videoFilters.length = 0;
   }
 
   return {

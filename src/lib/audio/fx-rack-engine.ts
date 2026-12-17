@@ -360,8 +360,8 @@ export function buildFXRackFilterChain(config: FXRackConfig): string[] {
   }
 
   const filters: string[] = [
-    // Input format normalization
-    "aformat=sample_fmts=fltp:channel_layouts=stereo",
+    // Input format & sample-rate normalization for deterministic asetrate/stereo DSP
+    "aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo",
   ];
 
   for (const mod of config.modules) {

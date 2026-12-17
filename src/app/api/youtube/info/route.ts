@@ -278,12 +278,29 @@ async function handleResolve(rawUrlOrId: string, clientIp?: string) {
   }
 }
 
+function classifyResolveErrorStatus(message: string): number {
+  if (/Invalid YouTube URL|Missing required|Unsupported|Invalid .* URL/i.test(message)) {
+    return 400;
+  }
+  if (/Unable to extract media|not found|unavailable|private/i.test(message)) {
+    return 422;
+  }
+  return 500;
+}
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const urlOrId = searchParams.get("url") || searchParams.get("v") || searchParams.get("videoId");
+    const hasUrlParam = searchParams.has("url") || searchParams.has("v") || searchParams.has("videoId");
+    const urlOrId = (searchParams.get("url") || searchParams.get("v") || searchParams.get("videoId") || "").trim();
 
     if (!urlOrId) {
+      if (hasUrlParam) {
+        return NextResponse.json(
+          { error: "Missing or empty query parameter 'url' or 'videoId'" },
+          { status: 400, headers: corsHeaders }
+        );
+      }
       return NextResponse.json(
         { status: "YouTube Info Service Online" },
         { headers: corsHeaders }
@@ -300,10 +317,12 @@ export async function GET(req: Request) {
     const info = await handleResolve(urlOrId, clientIp);
     return NextResponse.json(info, { headers: corsHeaders });
   } catch (error: any) {
+    const message = error?.message || "Failed to resolve media streams.";
+    const status = classifyResolveErrorStatus(message);
     console.error("Universal Media / YouTube Info API error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to resolve media streams." },
-      { status: 500, headers: corsHeaders }
+      { error: message },
+      { status, headers: corsHeaders }
     );
   }
 }
@@ -311,7 +330,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const urlOrId = body.url || body.videoId || body.v;
+    const urlOrId = String(body.url || body.videoId || body.v || "").trim();
 
     if (!urlOrId) {
       return NextResponse.json(
@@ -329,10 +348,12 @@ export async function POST(req: Request) {
     const info = await handleResolve(urlOrId, clientIp);
     return NextResponse.json(info, { headers: corsHeaders });
   } catch (error: any) {
+    const message = error?.message || "Failed to resolve media streams.";
+    const status = classifyResolveErrorStatus(message);
     console.error("Universal Media / YouTube Info API error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to resolve media streams." },
-      { status: 500, headers: corsHeaders }
+      { error: message },
+      { status, headers: corsHeaders }
     );
   }
 }
