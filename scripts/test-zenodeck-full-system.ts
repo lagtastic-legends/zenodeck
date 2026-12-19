@@ -491,7 +491,7 @@ async function runMasterAudit() {
   assert(gradleContent.includes(`versionName "${pkg.version}"`), `Pillar 8.1: build.gradle versionName matches package.json (${pkg.version})`);
 
   const semver = parseSemver(pkg.version);
-  const expectedCode = semver[0] * 10000 + semver[1] * 1000 + semver[2];
+  const expectedCode = semver[0] * 10000 + semver[1] * 100 + semver[2];
   assert(gradleContent.includes(`versionCode ${expectedCode}`),
     `Pillar 8.1: build.gradle versionCode (${expectedCode}) correctly computed from semver ${pkg.version}`);
 

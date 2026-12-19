@@ -10,19 +10,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/tag/v2.0.0">
-    <img src="https://img.shields.io/badge/Release-v2.0.0-8B5CF6?style=for-the-badge&logo=github&logoColor=white" alt="Release v2.0.0" />
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/tag/v2.1.0">
+    <img src="https://img.shields.io/badge/Release-v2.1.0-8B5CF6?style=for-the-badge&logo=github&logoColor=white" alt="Release v2.1.0" />
   </a>
   <a href="https://omni-tool-two.vercel.app">
     <img src="https://img.shields.io/badge/Live%20Web%20App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
   </a>
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v2.0.0/app-universal-release.apk">
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v2.1.0/app-universal-release.apk">
     <img src="https://img.shields.io/badge/Android%20Universal-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Universal APK" />
   </a>
   <a href="https://omni-tool-two.vercel.app/api/ios-profile">
     <img src="https://img.shields.io/badge/iOS%20Profile-Safari%20Web%20Clip-000000?style=for-the-badge&logo=apple&logoColor=white" alt="iOS Profile (Safari)" />
   </a>
-  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v2.0.0/zenodeck.mobileconfig">
+  <a href="https://github.com/lagtastic-legends/zenodeck/releases/download/v2.1.0/zenodeck.mobileconfig">
     <img src="https://img.shields.io/badge/iPhone%20.mobileconfig-GitHub%20Release-0EA5E9?style=for-the-badge&logo=apple&logoColor=white" alt="iPhone .mobileconfig on GitHub" />
   </a>
   <a href="LICENSE">
@@ -46,6 +46,15 @@
 **ZenoDeck** is an all-in-one, privacy-first media powerhouse and document workbench built for modern browsers and native Android devices. 
 
 Unlike conventional web tools that upload your sensitive media to remote cloud servers, ZenoDeck executes every operation **100% locally on your device** using client-side **WebAssembly (FFmpeg WASM)**, **WebCodecs**, **WebGL 2.0**, and native Android hardware **MediaCodec / MediaMuxer** pipelines. Your files never touch a cloud server.
+
+---
+
+## 🎙️ What's New in v2.1.0 (Offline AI Auto-Caption & Whisper Studio)
+
+- **On-Device Whisper Transcription (`auto-caption-studio` · `61` Studios · `915` Sitemap URLs):**
+  - Added `/tools/auto-caption-studio/` powered by `@huggingface/transformers@3.8.1` using deterministic **WASM SIMD `q8`** (`Whisper Tiny EN ~40 MB`, `Whisper Tiny Multilingual ~40 MB`, `Whisper Base Multilingual ~77 MB`), lazy browser `CacheStorage` caching, WebAudio-to-FFmpeg 16 kHz mono extraction, live transcript editing, `.SRT`/`.VTT`/`.ASS`/`.TXT` import/export, and `SaveResultModal` handoffs.
+- **Single-Pass `libass` Video Burn-In & Lean Mobile Bundle (`next.config.ts`, `caption-engine.ts`, `whisper.worker.ts`):**
+  - Hardcode styled captions (`Classic Subtitle`, `TikTok Bold`, `Cyber Neon`, `Minimal Pill`, optional `{\k}` karaoke sweep) directly into MP4 via FFmpeg WASM with IndexedDB-cached `DejaVuSans-Bold.ttf`, fixed WebGPU `q8` decoder hallucination loops by running WASM SIMD `q8`, eliminated missing-glyph warnings, and excluded **45.5 MB** of duplicate `ort-wasm-*.wasm` assets from `out/` and `.next/static/`.
 
 ---
 

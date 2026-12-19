@@ -5,6 +5,20 @@ All notable changes to ZenoDeck are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] — 2026-12-19
+
+### 🎙️ Offline AI Auto-Caption & Whisper Studio (`auto-caption-studio` · `61` Studios · `915` Sitemap URLs)
+- **100% On-Device Speech-to-Text Studio (`src/lib/captions/caption-engine.ts`, `src/workers/whisper.worker.ts`, `src/hooks/use-whisper-transcriber.ts`, `src/components/tools/auto-caption-studio.tsx`)**:
+  - Added flagship `/tools/auto-caption-studio/` (`61st` primary studio; `845` sub-tool aliases preserved) powered by `@huggingface/transformers@3.8.1` in a lazy Web Worker with zero cloud uploads, on-demand Hugging Face CDN downloads cached in browser `CacheStorage`, live partial streaming, cancel/terminate, and cache management.
+  - Supports **Whisper Tiny EN** (`~40 MB`), **Whisper Tiny Multilingual** (`~40 MB`, 99 languages), and **Whisper Base Multilingual** (`~77 MB`, 99 languages) with `Auto-detect` language selection, `Transcribe` / `Translate → English` modes, and `Standard` vs `Reels / Shorts` short-line chunking.
+  - Two-tier 16 kHz mono PCM extraction: instant WebAudio fast-path (`< 150 MB`) with shared FFmpeg WASM `s16le` fallback for unsupported or oversized containers.
+- **Live Transcript Editor, `.SRT/.VTT/.ASS/.TXT` Export & Single-Pass `libass` Video Burn-In**:
+  - Built 3-mode `StudioFrame` workspace (`Transcribe`, `Edit & Export`, `Burn-In MP4`) with synchronized `<video>`/`<audio>` playback, clickable timestamp seek, inline cue editing, `±100ms`/global shift, Find/Replace All, Split/Merge/Delete, `.SRT/.VTT/.ASS/.TXT` import/export (reusing `media-utilities-engine.ts`), Clipboard Copy, Vault save, and `SaveResultModal` **Auto-Caption (Whisper)** handoff tiles for saved video and audio files.
+  - Added `Classic Subtitle`, `TikTok Bold`, `Cyber Neon`, and `Minimal Pill` `.ass` presets with optional `{\k}` karaoke highlight sweeps, IndexedDB-cached `DejaVuSans-Bold.ttf` via `on-demand-pack-loader.ts`, single-pass FFmpeg WASM `libass` burn-in (`aac` auto-transcode for non-MP4/MOV containers), `bottom-14` preview clearance above native video controls, and `shortLabel` mobile tab fitting (`390px`).
+- **Live Whisper Runtime Hardening & Zero Static Binary Bloat (`src/workers/whisper.worker.ts`, `next.config.ts`, `scripts/test-auto-caption-studio.ts`)**:
+  - Fixed garbled WebGPU `q8` merged-decoder repetition loops discovered during live Chromium QA by switching Whisper inference to deterministic **WASM SIMD `q8`** (`numThreads = 1` when `!crossOriginIsolated` for Android WebView safety), verified across all 3 models (`tiny-en`: `5.9–11.1s`, `tiny`: `9.35s`, `base`: `13.64s`, `0` console/ONNX errors on `en-US` clips).
+  - Replaced fullwidth ASS brace/backslash escapes with ASCII `( ) /` to eliminate `DejaVuSans-Bold` missing-glyph warnings (`0xFF5B`/`0xFF5D`), added webpack `sharp$`/`onnxruntime-node$` client aliases and `generator: { emit: false }` for `/ort-wasm.*\.wasm$/` (removing **45.5 MB** of duplicate ONNX WASM binaries from `out/` and `.next/static/`), and added `scripts/test-auto-caption-studio.ts` + `scripts/test-v2-1-0-release.ts` to `test:ci`.
+
 ## [2.0.0] — 2026-12-17
 
 ### 🧪 898-Route Live Browser QA & Full Studio Stability Milestone

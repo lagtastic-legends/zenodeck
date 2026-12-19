@@ -5,7 +5,7 @@ import {
   CheckCircle2,
   Sliders,
   ShieldCheck,
-  Image as ImageIcon,
+  Subtitles,
   Layers,
   Globe,
 } from "lucide-react";
@@ -60,7 +60,7 @@ function FeatureCard({
   );
 }
 
-// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save, High-Fidelity ASCII Studio, Codebase Hardening &amp; Hygiene
+// Past release highlights preserved for release parity: 4K 30FPS Studio Compressor, Continuous Glide Typing, Zero-Latency Android IME, Live Height Scale Slider, Tactile & Ergonomics Suite, Tactile &amp; Ergonomics Suite, One-Handed & Glide Trail, Slowed &amp; Reverb Studio Upgrade, Universal Downloader Stabilized, UI Contrast &amp; Toggle Pill Overhaul, YouTube Short-Link &amp; Cloud Fix, 3-Stage 8D + Slowed &amp; Reverb, Lossless Image Compressor, iPhone &amp; iPad Profile Config, Security, Perf &amp; A11y Hardening, YouTube &amp; Social Sections + Auto-Save, High-Fidelity ASCII Studio, Codebase Hardening &amp; Hygiene, ASCII Photo Upload Fix
 export function WhatsNewModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [previousVersion, setPreviousVersion] = useState<string | null>(null);
@@ -153,6 +153,15 @@ export function WhatsNewModal() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
         <FeatureCard
+          icon={<Subtitles className="size-4.5 text-violet-400" />}
+          title="Offline AI Auto-Caption Studio"
+          badge="v2.1.0 ✨"
+          description="100% on-device Whisper speech-to-text (Tiny EN, Tiny &amp; Base Multi via WASM SIMD q8), live SRT/VTT/ASS/TXT cue editor, karaoke presets &amp; single-pass libass MP4 burn-in."
+          accentClass="bg-violet-500/15 text-violet-400 border border-violet-500/30"
+          badgeClass="bg-violet-500/15 text-violet-300 border border-violet-500/30"
+        />
+
+        <FeatureCard
           icon={<ShieldCheck className="size-4.5 text-cyan-400" />}
           title="898-Route QA &amp; Engine v2.0"
           badge="v2.0.0 ✨"
@@ -165,7 +174,7 @@ export function WhatsNewModal() {
           icon={<Globe className="size-4.5 text-sky-400" />}
           title="Search Engine SEO &amp; Direct URLs"
           badge="v1.0.49 ✨"
-          description="914 crawlable SSR/ISR pages across /tools/ and 12 /category/ hubs with Schema.org JSON-LD, Hero LCP fix, 1200×630 OG card &amp; IndexNow discovery."
+          description="915 crawlable SSR/ISR pages across /tools/ and 12 /category/ hubs with Schema.org JSON-LD, Hero LCP fix, 1200×630 OG card &amp; IndexNow discovery."
           accentClass="bg-sky-500/15 text-sky-400 border border-sky-500/30"
           badgeClass="bg-sky-500/15 text-sky-300 border border-sky-500/30"
         />
@@ -177,15 +186,6 @@ export function WhatsNewModal() {
           description="Full Waves 0–4 expansion: PDF, Imaging, Archives, Dev, Spreadsheets, Crypto, Design/SVG, Text/Markdown, Math/Units, Business/Loans &amp; Social SEO — all offline."
           accentClass="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
           badgeClass="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-        />
-
-        <FeatureCard
-          icon={<ImageIcon className="size-4.5 text-primary" />}
-          title="ASCII Photo Upload Fix"
-          badge="v1.0.47 ✨"
-          description="Memoized sensory hooks eliminate upload render loops, with cross-browser image decode fallback, progress stage &amp; error recovery."
-          accentClass="bg-primary/15 text-primary border border-primary/30"
-          badgeClass="bg-primary/15 text-primary border border-primary/30"
         />
       </div>
     </ZenoModal>
