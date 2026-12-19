@@ -32,6 +32,7 @@ import {
   Waves,
   Scissors,
   Sparkles,
+  Subtitles,
   Globe,
   Download,
   type LucideIcon,
@@ -158,6 +159,18 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     phase: 2,
     status: "online",
     accent: "emerald",
+  },
+  {
+    id: "auto-caption-studio",
+    name: "AI Auto-Caption & Whisper Studio",
+    description: "Offline speech-to-text transcription, timestamped SRT/VTT/ASS editor & styled caption burn-in.",
+    category: "video",
+    icon: Subtitles,
+    phase: 1,
+    status: "online",
+    accent: "violet",
+    requiresEngine: false,
+    modeCount: 3,
   },
 
   /* ---------------- PHASE 3 — Audio Engineering Suite --------------- */

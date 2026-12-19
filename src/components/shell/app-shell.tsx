@@ -85,6 +85,7 @@ const CalcMathScienceDeck = lazy(() => import("@/components/tools/calc-math-scie
 const CalcUnitTimeHealth = lazy(() => import("@/components/tools/calc-unit-time-health").then((m) => ({ default: m.CalcUnitTimeHealth })));
 const BusinessFinanceSuite = lazy(() => import("@/components/tools/business-finance-suite").then((m) => ({ default: m.BusinessFinanceSuite })));
 const SocialSeoStudio = lazy(() => import("@/components/tools/social-seo-studio").then((m) => ({ default: m.SocialSeoStudio })));
+const AutoCaptionStudio = lazy(() => import("@/components/tools/auto-caption-studio").then((m) => ({ default: m.AutoCaptionStudio })));
 
 const AudioDspTool = () => <UnifiedAudioStudio initialToolId="spatial-8d" />;
 const VocalRemoverTool = () => <UnifiedAudioStudio initialToolId="vocal-remover" />;
@@ -136,6 +137,7 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   "video-compressor": VideoCompressor,
   "video-mute": VideoMute,
   "gif-maker": GifMaker,
+  "auto-caption-studio": AutoCaptionStudio,
   "audio-editor": AudioEditorStudioTool,
   "slowed-reverb": SlowedReverbStudioTool,
   "bass-booster": BassBoosterStudioTool,

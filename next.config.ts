@@ -98,6 +98,19 @@ const nextConfig: NextConfig = {
         path: false,
         crypto: false,
       };
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        sharp$: false,
+        "onnxruntime-node$": false,
+      };
+      // Both @huggingface/transformers and @imgly/background-removal fetch ONNX WASM
+      // runtimes from CDN at runtime; prevent webpack from bundling ~45 MB of duplicate
+      // ort-wasm-*.wasm binaries into web and Capacitor APK exports.
+      config.module.rules.push({
+        test: /ort-wasm.*\.wasm$/,
+        type: "asset/resource",
+        generator: { emit: false },
+      });
     }
     return config;
   },
